@@ -439,6 +439,9 @@ order.
 | `atanh` | `x` | $\operatorname{artanh}(x)$ | `interval(-1, 1)`, `complexes` |
 | `log1p` | `x` | $\ln(1 + x)$ | `interval(-1, inf)` |
 | `expm1` | `x` | $e^x - 1$ | `reals` |
+| `log1mexp` | `x` | $\ln(1 - e^x)$ | `interval(-inf, 0)` |
+| `softplus` | `x` | $\ln(1 + e^x)$ | `reals` |
+| `logaddexp` | `a`, `b` | $\ln(e^a + e^b)$ | `reals` |
 | `min` | `a`, `b` | $\min(a, b)$ | `reals` |
 | `max` | `a`, `b` | $\max(a, b)$ | `reals` |
 | `floor` | `x` | $\lfloor x \rfloor$ | `reals` |
@@ -458,7 +461,7 @@ order.
 For complex arguments, `log` and `sqrt` use the principal branch ($\arg(z) \in (-\pi, \pi]$).
 `pow` (see [operator-equivalent functions](#operator-equivalent-functions) below) extends via $z^w = e^{w \log z}$ (principal branch); either or both arguments may be complex.
 `logit` and `probit` evaluate to `-inf` at $p = 0$ and `inf` at $p = 1$.
-`log1p` evaluates to `-inf` at $x = -1$.
+`log1p` evaluates to `-inf` at $x = -1$, and `log1mexp` at $x = 0$.
 `atan2(0, 0)` returns `0`.
 
 ### Operator-equivalent functions
