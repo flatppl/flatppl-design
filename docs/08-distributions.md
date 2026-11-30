@@ -423,6 +423,7 @@ Density w.r.t. `Counting(integers)`:
 $$\frac{\lambda^k e^{-\lambda}}{k!} \quad \text{for } k \in \mathbb{N}_0$$
 
 At $\lambda = 0$, the distribution is the Dirac measure at $k = 0$.
+At $\lambda = +\infty$, the density is zero for every $k$.
 The parameter is called `rate` since `lambda` is a Python keyword.
 
 For natively binned models, `broadcast(Poisson, expected_counts)` produces an
