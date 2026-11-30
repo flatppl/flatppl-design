@@ -192,7 +192,7 @@ highlights, not exhaustive — see the linked sections for complete listings.
 | [Structural disintegration](06-measure-algebra.md#structural-disintegration) | `disintegrate`, `restrict` |
 | [Broadcasting](04-design.md#sec:broadcasting) | `broadcast`, `broadcasted` |
 | [Folds, scans, and aggregation](04-design.md#reductions) | `reduce`, `scan`, `aggregate`, `metricsum` |
-| [Data access and reshaping](07-functions.md#sec:functions) | `get`, `get0`, `cat`, `record`, `tuple`, `all`, `filter`, `selectbins`, `reverse` |
+| [Data access and reshaping](07-functions.md#sec:functions) | `get`, `get0`, `scatter`, `scatter0`, `cat`, `record`, `tuple`, `all`, `filter`, `selectbins`, `reverse` |
 | [Array and table generation](07-functions.md#sec:functions) | `array`, `table`, `rowstack`, `colstack`, `partition`, `linspace`, `extlinspace`, `fill`, `zeros`, `ones`, `eye`, `onehot`, `load_data` |
 | [Binning](07-functions.md#sec:functions) | `bincounts` |
 | [Shape functions](07-functions.md#sec:functions) | `polynomial`, `bernstein`, `stepwise` |

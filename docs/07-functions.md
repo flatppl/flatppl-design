@@ -154,6 +154,8 @@ producing n+2 edge points and n+1 bins (n-1 finite bins plus 2 overflow bins).
 |---|---|---|---|
 | [`get`](#get) | `container, selectors...` | element access or subset selection (1-based indices) | records, arrays, tables, tuples |
 | [`get0`](#get0) | `container, selectors...` | zero-based variant of `get` | records, arrays, tables, tuples |
+| [`scatter`](#scatter) | `values, size, selectors...` | transpose of array `get`: adds `values` into a zero array (1-based indices) | arrays |
+| [`scatter0`](#scatter0) | `values, size, selectors...` | zero-based variant of `scatter` | arrays |
 
 <a id="get"></a>**`get(container, selectors...)`** — unified element access and subset selection.
 `selectors` may be a single name or array of names, or a single or multiple integer
@@ -196,6 +198,29 @@ indices, or arrays of integer indices. Tuples use a single integer literal index
   Note that bracket indexing `xs[i]` is one-based and lowers to `get`, *not* to
   `get0`. The intended role of `get0` is to support term-rewriting to languages
   with zero-based indexing.
+
+<a id="scatter"></a>**`scatter(values, size, selectors...)`** — places `values` into a zero
+array of shape `size`. `size` is a positive integer or a vector of positive integers, as
+for [`fill`](#fill). `selectors` take the array forms of [`get`](#get) (integer
+indices, arrays of integer indices, `all`, `only`), one per axis of `size`, and
+`values` has the shape of `get(w, selectors...)` for an array `w` of shape `size`.
+Each element of `values` is added to the cell that `get` reads at the same
+position, so cells selected more than once receive the sum of their values and
+cells not selected are zero. `scatter` is the transpose of the linear map
+`w -> get(w, selectors...)`: for every array `w` of shape `size`,
+
+  ```flatppl
+  sum(scatter(values, size, selectors...) .* w) == sum(values .* get(w, selectors...))
+  ```
+
+  ```flatppl
+  scatter([1.0, 2.0, 3.0], 4, [2, 4, 2])  # [0.0, 4.0, 0.0, 2.0]
+  scatter([5.0, 7.0], [2, 3], all, 3)     # rowstack([[0.0, 0.0, 5.0], [0.0, 0.0, 7.0]])
+  scatter(1.0, n, i)                      # equivalent to onehot(i, n)
+  ```
+
+<a id="scatter0"></a>**`scatter0(values, size, selectors...)`** — zero-based variant of
+`scatter`, as [`get0`](#get0) is of `get`. So `scatter0(1.0, n, 0)` equals `onehot(1, n)`.
 
 ### Array and table operations
 
