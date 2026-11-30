@@ -154,7 +154,7 @@ producing n+2 edge points and n+1 bins (n-1 finite bins plus 2 overflow bins).
 |---|---|---|---|
 | [`get`](#get) | `container, selectors...` | element access or subset selection (1-based indices) | records, arrays, tables, tuples |
 | [`get0`](#get0) | `container, selectors...` | zero-based variant of `get` | records, arrays, tables, tuples |
-| [`scatter`](#scatter) | `values, size, selectors...` | transpose of array `get`: adds `values` into a zero array (1-based indices) | arrays |
+| [`scatter`](#scatter) | `values, size, selectors...` | array of zeros with `values` at the selected elements (1-based indices) | arrays |
 | [`scatter0`](#scatter0) | `values, size, selectors...` | zero-based variant of `scatter` | arrays |
 
 <a id="get"></a>**`get(container, selectors...)`** — unified element access and subset selection.
@@ -199,41 +199,25 @@ indices, or arrays of integer indices. Tuples use a single integer literal index
   `get0`. The intended role of `get0` is to support term-rewriting to languages
   with zero-based indexing.
 
-<a id="scatter"></a>**`scatter(values, size, selectors...)`** — unified element and subset placement
-into a zero array of shape `size`, the transpose of array [`get`](#get).
-`selectors` may be a single or multiple integer indices, or arrays of integer
-indices, one per axis. `size` is a positive integer or a vector of positive
-integers, as for [`fill`](#fill).
+<a id="scatter"></a>**`scatter(values, size, selectors...)`** — the counterpart of [`get`](#get) for arrays.
+Returns an array of shape `size` that holds `values` at the selected elements and zero
+everywhere else. `selectors` are as in `get`, one per axis: an integer index, an array of
+integer indices, `all` or `only`. `size` is given as in [`fill`](#fill).
 
-  **Element placement** (single selection — places a single element):
   ```flatppl
-  scatter(x, 5, 3)             # x at element 3 of a length-5 vector
-  scatter(x, [3, 4], 2, 3)     # x at element (2, 3) of a 3-by-4 array
-  ```
-
-  **Subset placement** (multi-selection — places a sub-array):
-  ```flatppl
+  scatter(x, 5, 3)                        # [0.0, 0.0, x, 0.0, 0.0]
   scatter([1.0, 2.0, 3.0], 4, [2, 4, 2])  # [0.0, 4.0, 0.0, 2.0]
-  scatter(B, [5, 3], [1, 3, 4], 2)        # B at rows 1, 3, 4 of column 2
+  scatter(c, [m, n], all, j)              # m-by-n matrix whose column j is c
   ```
 
-  `values` has the shape of `get(w, selectors...)` for an array `w` of shape `size`.
-  Each element of `values` is added to the element that `get` reads at the same
-  position. Elements selected more than once receive the sum of their values, and
-  elements not selected are zero. For every array `w` of shape `size`,
+  `values` must have the shape that `get(w, selectors...)` returns for an array `w` of
+  shape `size`. An element that is selected more than once holds the sum of the values
+  placed there, as in the second example. This makes `scatter` the transpose of `get`:
   `sum(scatter(values, size, selectors...) .* w)` equals
-  `sum(values .* get(w, selectors...))`.
-
-  **Axis slicing with `all`.** For matrices and multi-dimensional arrays, the
-  keyword `all` selects an entire axis: `scatter(r, [m, n], i, all)` places `r` as row i,
-  `scatter(c, [m, n], all, j)` places `c` as column j.
-
-  **Singleton-axis indexing with `only`.** The keyword `only` selects
-  the unique element of an axis of size 1: `scatter(x, 1, only)` returns the
-  length-1 vector `[x]`. The indexed axis must be of length one.
+  `sum(values .* get(w, selectors...))` for every such `w`.
 
 <a id="scatter0"></a>**`scatter0(values, size, selectors...)`** — zero-based variant of `scatter`. Behaves like
-`scatter` except that integer indices count from `0` instead of `1`. So `scatter0(x, n, 0)` places `x` at the first element of a length-`n` vector.
+`scatter` except that integer indices count from `0` instead of `1`.
 
 ### Array and table operations
 
