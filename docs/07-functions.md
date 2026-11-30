@@ -199,10 +199,12 @@ indices, or arrays of integer indices. Tuples use a single integer literal index
   `get0`. The intended role of `get0` is to support term-rewriting to languages
   with zero-based indexing.
 
-<a id="scatter"></a>**`scatter(values, size, selectors...)`** — the counterpart of [`get`](#get) for arrays.
-Returns an array of shape `size` that holds `values` at the selected elements and zero
-everywhere else. `selectors` are as in `get`, one per axis: an integer index, an array of
-integer indices, `all` or `only`. `size` is given as in [`fill`](#fill).
+<a id="scatter"></a>**`scatter(values, size, selectors...)`** — builds an array of shape `size` that holds
+`values` at the selected positions and zero everywhere else. `size` is a positive integer
+for a vector, or a vector of positive integers for an array with several axes. There is
+one selector per axis. A selector is an integer index (1-based), an array of integer
+indices, the keyword `all` for the entire axis, or the keyword `only` for the single
+element of an axis of length one.
 
   ```flatppl
   scatter(x, 5, 3)                        # [0.0, 0.0, x, 0.0, 0.0]
@@ -210,11 +212,14 @@ integer indices, `all` or `only`. `size` is given as in [`fill`](#fill).
   scatter(c, [m, n], all, j)              # m-by-n matrix whose column j is c
   ```
 
-  `values` must have the shape that `get(w, selectors...)` returns for an array `w` of
-  shape `size`. An element that is selected more than once holds the sum of the values
-  placed there, as in the second example. This makes `scatter` the transpose of `get`:
+  `values` supplies one element for each selected position: a scalar when every selector
+  is a single index, a vector when one selector is an index array or `all`, and an array
+  with one axis per such selector otherwise. A position that is selected more than once
+  holds the sum of the values placed there, as in the second example.
+
+  `scatter` is the transpose of [`get`](#get) with the same selectors:
   `sum(scatter(values, size, selectors...) .* w)` equals
-  `sum(values .* get(w, selectors...))` for every such `w`.
+  `sum(values .* get(w, selectors...))` for every array `w` of shape `size`.
 
 <a id="scatter0"></a>**`scatter0(values, size, selectors...)`** — zero-based variant of `scatter`. Behaves like
 `scatter` except that integer indices count from `0` instead of `1`.
