@@ -154,6 +154,8 @@ producing n+2 edge points and n+1 bins (n-1 finite bins plus 2 overflow bins).
 |---|---|---|---|
 | [`get`](#get) | `container, selectors...` | element access or subset selection (1-based indices) | records, arrays, tables, tuples |
 | [`get0`](#get0) | `container, selectors...` | zero-based variant of `get` | records, arrays, tables, tuples |
+| [`scatter`](#scatter) | `values, size, selectors...` | array of zeros with `values` at the selected elements (1-based indices) | arrays |
+| [`scatter0`](#scatter0) | `values, size, selectors...` | zero-based variant of `scatter` | arrays |
 
 <a id="get"></a>**`get(container, selectors...)`** — unified element access and subset selection.
 `selectors` may be a single name or array of names, or a single or multiple integer
@@ -196,6 +198,31 @@ indices, or arrays of integer indices. Tuples use a single integer literal index
   Note that bracket indexing `xs[i]` is one-based and lowers to `get`, *not* to
   `get0`. The intended role of `get0` is to support term-rewriting to languages
   with zero-based indexing.
+
+<a id="scatter"></a>**`scatter(values, size, selectors...)`** — builds an array of shape `size` that holds
+`values` at the selected positions and zero everywhere else. `size` is a positive integer
+for a vector, or a vector of positive integers for an array with several axes. There is
+one selector per axis. A selector is an integer index (1-based), an array of integer
+indices, the keyword `all` for the entire axis, or the keyword `only` for the single
+element of an axis of length one.
+
+  ```flatppl
+  scatter(x, 5, 3)                        # [0.0, 0.0, x, 0.0, 0.0]
+  scatter([1.0, 2.0, 3.0], 4, [2, 4, 2])  # [0.0, 4.0, 0.0, 2.0]
+  scatter(c, [m, n], all, j)              # m-by-n matrix whose column j is c
+  ```
+
+  `values` supplies one element for each selected position: a scalar when every selector
+  is a single index, a vector when one selector is an index array or `all`, and an array
+  with one axis per such selector otherwise. A position that is selected more than once
+  holds the sum of the values placed there, as in the second example.
+
+  `scatter` is the transpose of [`get`](#get) with the same selectors:
+  `sum(scatter(values, size, selectors...) .* w)` equals
+  `sum(values .* get(w, selectors...))` for every array `w` of shape `size`.
+
+<a id="scatter0"></a>**`scatter0(values, size, selectors...)`** — zero-based variant of `scatter`. Behaves like
+`scatter` except that integer indices count from `0` instead of `1`.
 
 ### Array and table operations
 
