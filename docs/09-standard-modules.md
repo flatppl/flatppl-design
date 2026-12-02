@@ -837,6 +837,10 @@ sp = standard_module("special-functions", "0.1")
 | [`bessel_y`](#bessel_y) | `v`, `z` | Bessel function of the second kind $Y_v(z)$ | reals, posreals |
 | [`bessel_i`](#bessel_i) | `v`, `z` | Modified Bessel function of the first kind $I_v(z)$ | reals, reals |
 | [`bessel_k`](#bessel_k) | `v`, `z` | Modified Bessel function of the second kind $K_v(z)$ | reals, posreals |
+| [`bessel_j_grad_v`](#bessel-j-grad-v) | `v`, `z` | Derivative of $J_v(z)$ in the order | reals, reals |
+| [`bessel_y_grad_v`](#bessel-y-grad-v) | `v`, `z` | Derivative of $Y_v(z)$ in the order | reals, posreals |
+| [`bessel_i_grad_v`](#bessel-i-grad-v) | `v`, `z` | Derivative of $I_v(z)$ in the order | reals, reals |
+| [`bessel_k_grad_v`](#bessel-k-grad-v) | `v`, `z` | Derivative of $K_v(z)$ in the order | reals, posreals |
 | [`digamma`](#digamma) | `x` | Digamma function $\psi(x)$ | reals |
 | [`polygamma`](#polygamma) | `n`, `x` | Polygamma function $\psi^{(n)}(x)$ | non-negative integers, reals |
 | [`gammainc`](#gammainc) | `a`, `x` | Regularized lower incomplete gamma function | finite posreals, nonnegreals |
@@ -848,6 +852,8 @@ sp = standard_module("special-functions", "0.1")
 | [`betaincc`](#betaincc) | `a`, `b`, `x` | Complementary regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
 | [`log_betainc`](#log-betainc) | `a`, `b`, `x` | Log regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
 | [`log_betaincc`](#log-betaincc) | `a`, `b`, `x` | Log complementary regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
+| [`betainc_grad_a`](#betainc-grad-a) | `a`, `b`, `x` | Derivative of the regularized incomplete beta function in `a` | finite posreals, finite posreals, unitinterval |
+| [`betainc_grad_b`](#betainc-grad-b) | `a`, `b`, `x` | Derivative of the regularized incomplete beta function in `b` | finite posreals, finite posreals, unitinterval |
 | [`beta`](#beta-function) | `a`, `b` | Beta function | finite posreals, finite posreals |
 | [`logbeta`](#logbeta) | `a`, `b` | Log beta function | finite posreals, finite posreals |
 | [`bessel_i_scaled`](#bessel-i-scaled) | `v`, `z` | Exponentially scaled modified Bessel function $I_v$ | finite reals, finite reals |
@@ -856,6 +862,7 @@ sp = standard_module("special-functions", "0.1")
 | [`log_bessel_k`](#log-bessel-k) | `v`, `z` | Log modified Bessel function $K_v$ | finite reals, finite nonnegreals |
 | [`log_ndtr`](#log-ndtr) | `x` | Log standard normal cumulative probability | reals |
 | [`airy`](#airy) | `x` | Airy function $\operatorname{Ai}(x)$ | reals |
+| [`airy_grad_x`](#airy-grad-x) | `x` | Derivative of the Airy function $\operatorname{Ai}'(x)$ | reals |
 
 <a id="erf"></a>**`erf(x)`** — computes the error function $\operatorname{erf}(x) = \frac{2}{\sqrt{\pi}} \int_0^x e^{-t^2} dt$.
 
@@ -872,6 +879,14 @@ sp = standard_module("special-functions", "0.1")
 <a id="bessel_i"></a>**`bessel_i(v, z)`** — computes the modified Bessel function of the first kind of real order `v` and real argument `z`.
 
 <a id="bessel_k"></a>**`bessel_k(v, z)`** — computes the modified Bessel function of the second kind of real order `v` and real positive argument `z`.
+
+<a id="bessel-j-grad-v"></a>**`bessel_j_grad_v(v, z)`** — returns $\partial J_v(z)/\partial v$ on the `bessel_j` domain.
+
+<a id="bessel-y-grad-v"></a>**`bessel_y_grad_v(v, z)`** — returns $\partial Y_v(z)/\partial v$ on the `bessel_y` domain.
+
+<a id="bessel-i-grad-v"></a>**`bessel_i_grad_v(v, z)`** — returns $\partial I_v(z)/\partial v$ on the `bessel_i` domain.
+
+<a id="bessel-k-grad-v"></a>**`bessel_k_grad_v(v, z)`** — returns $\partial K_v(z)/\partial v$ on the `bessel_k` domain.
 
 <a id="digamma"></a>**`digamma(x)`** — computes the digamma function, the logarithmic derivative of the gamma function, $\psi(x) = \frac{d}{dx} \ln \Gamma(x)$. 
 
@@ -908,6 +923,10 @@ and at $x=1$ they are one and zero.
 
 <a id="log-betaincc"></a>**`log_betaincc(a, b, x)`** — returns $\ln(1-I_x(a,b))$ on the `betaincc` domain.
 
+<a id="betainc-grad-a"></a>**`betainc_grad_a(a, b, x)`** — returns $\partial I_x(a,b)/\partial a$ on the `betainc` domain.
+
+<a id="betainc-grad-b"></a>**`betainc_grad_b(a, b, x)`** — returns $\partial I_x(a,b)/\partial b$ on the `betainc` domain.
+
 <a id="beta-function"></a>**`beta(a, b)`** — returns the beta function
 
 $$B(a,b)=\int_0^1t^{a-1}(1-t)^{b-1}\,dt
@@ -942,6 +961,8 @@ untransformed value. Complementary functions preserve small representable tails 
 the lower probability rounds to one. The identities specify results, not algorithms.
 
 <a id="airy"></a>**`airy(x)`** — computes the Airy function $\operatorname{Ai}(x)$, which is a solution to the differential equation $y'' - x y = 0$.
+
+<a id="airy-grad-x"></a>**`airy_grad_x(x)`** — returns $\operatorname{Ai}'(x)$.
 
 ### Module `polynomials`
 
