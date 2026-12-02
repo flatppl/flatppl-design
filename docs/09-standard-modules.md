@@ -832,6 +832,7 @@ sp = standard_module("special-functions", "0.1")
 | [`erf`](#erf) | `x` | Error function | reals |
 | [`erfc`](#erfc) | `x` | Complementary error function | reals |
 | [`erfcx`](#erfcx) | `x` | Scaled complementary error function | reals |
+| [`erfcx_grad_x`](#erfcx-grad-x) | `x` | Derivative of the scaled complementary error function | reals |
 | [`bessel_j`](#bessel_j) | `v`, `z` | Bessel function of the first kind $J_v(z)$ | reals, reals |
 | [`bessel_y`](#bessel_y) | `v`, `z` | Bessel function of the second kind $Y_v(z)$ | reals, posreals |
 | [`bessel_i`](#bessel_i) | `v`, `z` | Modified Bessel function of the first kind $I_v(z)$ | reals, reals |
@@ -842,6 +843,7 @@ sp = standard_module("special-functions", "0.1")
 | [`gammaincc`](#gammaincc) | `a`, `x` | Regularized upper incomplete gamma function | finite posreals, nonnegreals |
 | [`log_gammainc`](#log-gammainc) | `a`, `x` | Log regularized lower incomplete gamma function | finite posreals, nonnegreals |
 | [`log_gammaincc`](#log-gammaincc) | `a`, `x` | Log regularized upper incomplete gamma function | finite posreals, nonnegreals |
+| [`gammainc_grad_a`](#gammainc-grad-a) | `a`, `x` | Derivative of the regularized lower incomplete gamma function in `a` | finite posreals, nonnegreals |
 | [`betainc`](#betainc) | `a`, `b`, `x` | Regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
 | [`betaincc`](#betaincc) | `a`, `b`, `x` | Complementary regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
 | [`log_betainc`](#log-betainc) | `a`, `b`, `x` | Log regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
@@ -860,6 +862,8 @@ sp = standard_module("special-functions", "0.1")
 <a id="erfc"></a>**`erfc(x)`** — computes the complementary error function $\operatorname{erfc}(x) = 1 - \operatorname{erf}(x)$.
 
 <a id="erfcx"></a>**`erfcx(x)`** — computes the scaled complementary error function $\operatorname{erfcx}(x) = e^{x^2} \operatorname{erfc}(x)$.
+
+<a id="erfcx-grad-x"></a>**`erfcx_grad_x(x)`** — returns $\frac{d}{dx}\operatorname{erfcx}(x)$.
 
 <a id="bessel_j"></a>**`bessel_j(v, z)`** — computes the Bessel function of the first kind of real order `v` and real argument `z`.
 
@@ -886,6 +890,8 @@ with endpoints $P(a,0)=0$, $Q(a,0)=1$, $P(a,+\infty)=1$, and $Q(a,+\infty)=0$.
 <a id="log-gammainc"></a>**`log_gammainc(a, x)`** — returns $\ln P(a,x)$ on the `gammainc` domain.
 
 <a id="log-gammaincc"></a>**`log_gammaincc(a, x)`** — returns $\ln Q(a,x)$ on the `gammaincc` domain.
+
+<a id="gammainc-grad-a"></a>**`gammainc_grad_a(a, x)`** — returns $\partial P(a,x)/\partial a$ on the `gammainc` domain.
 
 <a id="betainc"></a>**`betainc(a, b, x)`** — computes the regularized incomplete beta function $I_x(a, b) = \frac{B(x; a, b)}{B(a, b)}$.
 
