@@ -156,10 +156,9 @@ Composite literal values are expressed via constructor calls (`(complex …)`,
 
 A **call** in FlatPIR is a built-in operation or a `(%call ...)` form invoking
 a callable value. Literals, references (`%ref`), FlatPIR structural
-wrappers (`%kwarg`, `%field`, `%assign`, `%meta`), and the input-origin tags and
-input lists of `functionof` / `kernelof` are not calls.
+wrappers (`%kwarg`, `%field`, `%assign`, `%meta`), boundary tags and boundary lists are not calls.
 
-A compiler expands [`jvp` and `vjp`](07-functions.md#sec:derivative-products) after determinization and before graph optimization.
+Rewrites of a [derivative expression](07-functions.md#sec:derivative-products) preserve dependence on the selected nodes and the reference variate of each draw on a differentiated path.
 
 ### <a id="flatpir-meta-annotations"></a>Annotations
 
@@ -266,10 +265,8 @@ all metadata — while authored membership stays structural.
   and row count. `<N>` is a positive integer or `%dynamic`; length-changing operations
   such as `filter` are a common source of dynamic row counts.
 - `(%tuple <type1> <type2> ...)` — tuples with at least two elements.
-- `(%tangent <structure>)`, `(%cotangent <structure>)` — structured tangents and cotangents of [derivative products](07-functions.md#sec:derivative-products).
-  For a tuple, record or table, `<structure>` preserves component order, names and table row counts and applies this rule recursively.
-  For a selected real scalar or array it gives the original type. In all other cases it gives `%inactive`.
-  Numeric arguments and results follow this recursive order, one per selected scalar or array.
+- `(%tangent <type>)`, `(%cotangent <type>)` — structured [tangents and cotangents](07-functions.md#sec:derivative-products).
+  `<type>` is the type of the component tuple, record or table and determines its representation. Real scalars and arrays retain their ordinary types.
 - `(%measure (%domain <type>) (%mass <mass>))` — closed measures. `<type>` is the
   type of values that sampling generates and on which density evaluation is
   defined; `<mass>` is the total-mass class (see [below](#total-mass-classes)).
@@ -323,15 +320,13 @@ positionally; user-defined callables reified without explicit boundary declarati
 are keyword-only
 (see [calling conventions](04-design.md#sec:calling-convention)).
 
-Some FlatPPL forms have FlatPIR shapes distinct from ordinary calls and have
-variadic keyword arguments which are syntactically the same or ordinary keyword
-arguments in surface FlatPPL, but structurally different since their order
-carries semantic meaning. Some of these forms also have a single leading
-positional argument:
+The following forms encode boundary names, field order or substitutions explicitly in FlatPIR.
 
 - `functionof` and `kernelof` take variadic kwargs that define the inputs of
   the reified callable (see [below](#reified-callables)). The bare-name boundary
   shorthand expands to these kwargs before lowering.
+- `jvp` and `vjp` use the same explicit `%specinputs` list after their two distinguished inputs, e.g. `(vjp (%ref self y) 1.0 %specinputs ((a (%ref self a)) (c (%ref self c))))`.
+  `gradient` expands to the built-ins `untangent` and `vjp` as defined in [Automatic differentiation](07-functions.md#sec:derivative-products).
 - `record`, `table`, `cartprod`, `joint`, `jointchain` take variadic kwargs that label
   components of the output. FlatPIR uses `(%field ...)` entries (see [below](#structural-named-entries)).
   The surface record literal `(a = x, ...)` lowers to the same `record` form.

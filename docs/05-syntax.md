@@ -428,14 +428,15 @@ rate = mu_sig * signal_yield +      # trailing operator continues the line
 
 **Note on `MixedArgs`.** Syntactically, any `Call` may use `MixedArgs` (one or more
 leading positional expressions followed by one or more keyword arguments). Semantically,
-only the special operations `functionof`, `kernelof`, `broadcast`, `ksuperpose`, and
+only the special operations `functionof`, `kernelof`, `gradient`, `jvp`, `vjp`, `broadcast`, `ksuperpose`, and
 `load_module` accept this shape; other callables must use `PositionalArgs` or
-`KeywordArgs` only. Among these, `functionof`, `kernelof`, and `load_module` take
-exactly one leading positional argument; `broadcast` and `ksuperpose` also accept
+`KeywordArgs` only. `functionof`, `kernelof`, `gradient`, and `load_module` take
+one leading positional argument. `jvp` and `vjp` take two. `broadcast` and `ksuperpose` also accept
 positional arguments of the callable before the keyword arguments.
 `functionof` and `kernelof` also accept `PositionalArgs` of two or more entries,
 where every entry after the first is a bare `Name` naming a module binding or a
 placeholder (see [reification boundaries](04-design.md#sec:functionof)).
+[`jvp`, `vjp` and `gradient`](07-functions.md#sec:derivative-products) likewise accept bare variable names after their distinguished arguments.
 
 **Note on reserved words.** The keywords `in`, `true`, `false`, `all`,
 and `only` are recognized before `Name` and cannot be used as bindings. The

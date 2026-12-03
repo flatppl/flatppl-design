@@ -531,67 +531,81 @@ passes — ensuring the invariant is always validated.
 
 ### <a id="sec:derivative-products"></a>Automatic differentiation
 
-At $x=3$, the function $x^2$ has value $9$ and slope $6$. Both `jvp` and `vjp` return a tuple with `fun(primals)` first.
+`jvp` and `vjp` differentiate an expression with respect to one or more named graph nodes. Let $J$ be the Jacobian of `value` in those variables. [Griewank and Walther (2008)](17-references.md#griewank2008)
 
-```flatppl
-square(x) = x * x
-forward = jvp(fun = square, primals = 3.0, tangents = 2.0)   # (9.0, 12.0)
-reverse = vjp(fun = square, primals = 3.0, cotangent = 1.0)  # (9.0, 6.0)
-```
-
-<a id="jvp"></a>**`jvp`** (Jacobian–vector product) gives the rate of change of each output. The input tangents specify the direction.
-Here $x$ changes at rate $2$, so its square changes at rate $6 \times 2 = 12$.
-<a id="vjp"></a>**`vjp`** (vector–Jacobian product) gives the gradient of a weighted sum of the outputs, treating the output cotangent as constant weights.
-For a scalar output, `cotangent = 1.0` gives its gradient.
-
-`primals` supplies the arguments to the deterministic callable `fun`.
-Let $y$ be the result of the [ordinary call](04-design.md#sec:calling-convention) `fun(primals)` and $J$ its Jacobian in the selected real coordinates. [Griewank and Walther (2008)](17-references.md#griewank2008)
-
-| Function | Arguments | Result |
+| Operation | Arguments | Result |
 |---|---|---|
-| [`jvp`](#jvp) | `fun, primals, tangents[, select]` | $(y, Jv)$ for input tangent $v$ |
-| [`vjp`](#vjp) | `fun, primals, cotangent[, select]` | $(y, J^\mathsf{T}w)$ for output cotangent $w$ |
-| [`tangent`](#tangent) | `at` | Zero input tangent |
-| [`cotangent`](#cotangent) | `at` | Zero output cotangent |
+| <a id="jvp"></a>`jvp` | `value, input_tangent, variables...` | Output tangent $Jv$ for input direction $v$ |
+| <a id="vjp"></a>`vjp` | `value, output_cotangent, variables...` | Input cotangent $J^\mathsf{T}w$ for output weights $w$ |
+| <a id="gradient"></a>`gradient` | `value, variables...` | For a real scalar output, `untangent(vjp(value, 1.0, variables...))` |
+| [`tangent`](#tangent), [`cotangent`](#cotangent) | `x` | Direction or weights with components `x` |
+| [`untangent`](#untangent) | `t` | Components of a tangent or cotangent |
+| [`tangentset`](#tangentset), [`cotangentset`](#cotangentset) | `s` | Sets of directions or weights |
 
-For a vector input, the tangent specifies how fast each component changes. A scalar output has one gradient component per input component.
+For $y=x^2$ at $x=3$, increasing $x$ at rate $2$ changes $y$ at rate $12$. A query can return both the value and the derivative.
 
 ```flatppl
-product(x) = x[1] * x[2]
+x = elementof(reals)
+y = x * x
+dy = jvp(y, tangent((x = 2.0)), x)  # 12.0
+g = gradient(y, x)                  # (x = 6.0)
+inputs = x
+outputs = (y, dy)                   # (9.0, 12.0)
+```
+
+The variables are distinct nodes with distinct labels. The [boundary naming syntax](04-design.md#sec:functionof) allows `a, c` as shorthand for `a = a, c = c`.
+All selected nodes act simultaneously as independent inputs at their current values, including fixed values. Each cuts the dependence on its own ancestors. An unused variable has zero derivative.
+The input tangent and returned cotangent have exactly those [record fields](03-value-types.md#records), in order. Tuple entries and table columns can be selected as named nodes.
+The output tangent and supplied cotangent follow the structure of `value`.
+Other independent inputs and the supplied direction or weights are held fixed in the product.
+
+```flatppl
+n = 5
+a = 2.0
+b = 7.0
+c = 3.0
+y = a * (n * c) + b
+dy = jvp(y, tangent((a = 1.0, c = -1.0)), a, c)  # 15.0 - 10.0 = 5.0
+g = gradient(y, a, c)                            # (a = 15.0, c = 10.0)
+```
+
+The integer count `n` has no derivative coordinate. The real input `b` is held fixed by the choice of `a, c`.
+For a structured output, the cotangent specifies a weight for each real output component.
+
+```flatppl
 x = [2.0, 3.0]
-along = jvp(product, x, [1.0, -1.0])   # (6.0, 1.0)
-value, gradient = vjp(product, x, 1.0)  # value = 6.0, gradient = [3.0, 2.0]
+y = (product = x[1] * x[2], total = sum(x))
+w = cotangent((product = 1.0, total = 2.0))
+g = vjp(y, w, x)  # cotangent((x = [5.0, 4.0]))
+outputs = g
 ```
 
-In a count model, `rate` is the expected count per bin. The integer `bins` has no derivative component.
+<a id="tangent"></a>**`tangent(x)`** and <a id="cotangent"></a>**`cotangent(x)`** construct directions and weights from supplied real components.
+Real scalars and real arrays represent their own tangents and cotangents. Tuples, records and tables retain order, labels, array axes and row counts.
+In a mixed primal, discrete fields and columns contribute no components. Discrete tuple positions take zero of the corresponding shape. Addition and real scalar multiplication act componentwise.
+<a id="untangent"></a>**`untangent(t)`** returns the components of either kind, so `untangent(tangent(x))` and `untangent(cotangent(x))` both give `x`.
+Tangents and cotangents use this same component representation in [query signatures](13-determinization.md#sec:determinization-signature).
+
+<a id="tangentset"></a>**`tangentset(s)`** and <a id="cotangentset"></a>**`cotangentset(s)`** give the sets of directions and weights in free real coordinates.
+On the full-dimensional interior of a real scalar or array set, both give all real directions of the same shape. Thus `tangentset(posreals)` is `reals`.
+Named product sets and table sets apply the rule to their real fields or columns. Supports with dependent coordinates, such as `stdsimplex(n)`, require explicit [free coordinates](03-value-types.md#sec:standard-charts).
+The selected variables must have real coordinates. Derivatives require finite coordinates, locally constant shapes and differentiability at the evaluation point.
+
+**Draws.** Both the expression and its variables may have [stochastic phase](04-design.md#phases).
+Each draw on a differentiated path uses the kernel's [canonical transport](#sec:measure-eval-prims). Differentiate the transport in its parameters with that draw's reference variate held fixed.
+If the required transport is unspecified or its derivative is undefined at that point, the derivative request is invalid. Selecting the draw itself starts differentiation at its value.
 
 ```flatppl
-means(p) = (per_bin = p.rate, total = p.bins * p.rate)
-p = (rate = 3.0, bins = 4)
-y = means(p)                     # (per_bin = 3.0, total = 12.0)
-v = (rate = 2.0)
-y1, dy = jvp(means, p, v)        # y1 = y, dy.per_bin = 2.0, dy.total = 8.0
-w = (per_bin = 0.0, total = 1.0)
-y2, dp = vjp(means, p, w)        # y2 = y, dp.rate = 4.0
+x = external(reals)
+a = elementof(reals)
+b = elementof(reals)
+mu = a + b * x
+y ~ Normal(mu, 1.0)
+dy = jvp(y, tangent((mu = 1.0)), mu)  # 1.0
+g = gradient(y, a, b)                # (a = 1.0, b = x)
 ```
 
-With weights `(per_bin = 1.0, total = 2.0)`, the derivative with respect to the rate is $1 + 2 \times 4 = 9$.
-
-The optional fixed-phase record `select` has fields `wrt` (inputs) and `of` (outputs). Each defaults to all real scalars and all elements of real arrays.
-`true` selects every real coordinate of a component and `false` selects none. Arrays are selected whole.
-A tuple gives one selection per component, in order. A record selects by field or column name and excludes omitted names.
-For example, `vjp(means, p, 1.0, (of = (total = true)))` gives the same pair as `vjp(means, p, w)` above.
-
-A record or table used as a tangent or cotangent supplies exactly the fields or columns with selected real coordinates, in their original order.
-Consistently renaming a field or column also renames it in the derivative. Its numeric components remain the same.
-<a id="tangent"></a>**`tangent(at)`** and <a id="cotangent"></a>**`cotangent(at)`** give the zero tangent and zero cotangent at `at`, respectively.
-A tuple supplies one entry per position, using the corresponding zero for each position with no selected coordinates. These rules apply recursively.
-Arrays retain their shape and axes, and transposed vectors retain their type. For one selected scalar or array, its tangent or cotangent may be given directly.
-Reading an unknown or excluded component is an error. An empty selection contributes no scalar or array components to its tangent or cotangent.
-A selected input unused by the selected outputs has a zero derivative of the same shape. Tangents with matching structure and selection add componentwise, as do cotangents. Both support real scalar multiplication.
-
-Selected coordinates must be finite, shapes locally constant, and selected outputs differentiable in the selected inputs, even for zero tangents or cotangents.
-If input coordinates cannot vary freely, as in `stdsimplex(n)`, differentiation requires explicit [free coordinates](03-value-types.md#sec:standard-charts).
+The Normal transport is $y=\mu+\sigma z$. At fixed $z$ and $\sigma$, the draw has unit slope in its mean and slope `x` in the regression coefficient `b`.
 
 ### Linear algebra
 
