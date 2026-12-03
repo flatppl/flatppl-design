@@ -106,10 +106,7 @@ measures, and are not part of the measure algebra. Specifically:
 to callables that accept them, returned from user-defined functions, and decomposed
 or projected.
 
-A tuple may carry a fixed string literal as a metadata component, as in
-`(3.0, "calibration")`. Projection recovers that string for use in a textual
-parameter. Its position contributes no coordinate to a
-[derivative product](07-functions.md#sec:derivative-products).
+A tuple may contain a fixed string literal, as in `(3.0, "calibration")`.
 
 ### Records
 
