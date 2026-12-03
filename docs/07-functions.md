@@ -551,8 +551,8 @@ Let $y$ be the result of the [ordinary call](04-design.md#sec:calling-convention
 |---|---|---|
 | [`jvp`](#jvp) | `fun, primals, tangents[, select]` | $(y, Jv)$ for input tangent $v$ |
 | [`vjp`](#vjp) | `fun, primals, cotangent[, select]` | $(y, J^\mathsf{T}w)$ for output cotangent $w$ |
-| [`tangent`](#tangent) | `at` or `at, path, value` | Input tangent |
-| [`cotangent`](#cotangent) | `at` or `at, path, value` | Output cotangent |
+| [`tangent`](#tangent) | `at` | Zero input tangent |
+| [`cotangent`](#cotangent) | `at` | Zero output cotangent |
 
 For a vector input, the tangent specifies how fast each component changes. A scalar output has one gradient component per input component.
 
@@ -563,20 +563,16 @@ along = jvp(product, x, [1.0, -1.0])   # (6.0, 1.0)
 value, gradient = vjp(product, x, 1.0)  # value = 6.0, gradient = [3.0, 2.0]
 ```
 
-<a id="tangent"></a>**`tangent(at)`** gives a zero tangent. <a id="cotangent"></a>**`cotangent(at)`** gives a zero cotangent.
-The three-argument forms set `value` at the real scalar or array specified by `path` and leave the other real coordinates zero.
-A path is a 1-based tuple index, a string naming a record field or table column, or a tuple of these for nested components.
-
 In a count model, `rate` is the expected count per bin. The integer `bins` has no derivative component.
 
 ```flatppl
 means(p) = (per_bin = p.rate, total = p.bins * p.rate)
 p = (rate = 3.0, bins = 4)
-y = means(p)                    # (per_bin = 3.0, total = 12.0)
-v = tangent(p, "rate", 2.0)     # rate changes by 2 per unit step
-y1, dy = jvp(means, p, v)       # y1 = y, dy.per_bin = 2.0, dy.total = 8.0
-w = cotangent(y, "total", 1.0)  # weight total by 1 and per_bin by 0
-y2, dp = vjp(means, p, w)       # y2 = y, dp.rate = 4.0
+y = means(p)                     # (per_bin = 3.0, total = 12.0)
+v = (rate = 2.0)
+y1, dy = jvp(means, p, v)        # y1 = y, dy.per_bin = 2.0, dy.total = 8.0
+w = (per_bin = 0.0, total = 1.0)
+y2, dp = vjp(means, p, w)        # y2 = y, dp.rate = 4.0
 ```
 
 With weights `(per_bin = 1.0, total = 2.0)`, the derivative with respect to the rate is $1 + 2 \times 4 = 9$.
@@ -586,9 +582,12 @@ The optional fixed-phase record `select` has fields `wrt` (inputs) and `of` (out
 A tuple gives one selection per component, in order. A record selects by field or column name and excludes omitted names.
 For example, `vjp(means, p, 1.0, (of = (total = true)))` gives the same pair as `vjp(means, p, w)` above.
 
-Input tangents and output cotangents preserve tuple positions, field and column names and order, and array shapes and axes. Transposed vectors keep their type.
-For one selected scalar or array, its tangent or cotangent may be given directly. A tuple, record or table of selected real scalars and real arrays can itself serve as a tangent or cotangent.
-Reading or setting an unknown or excluded component is an error. An empty selection contributes no scalar or array components to its tangent or cotangent.
+A record or table used as a tangent or cotangent supplies exactly the fields or columns with selected real coordinates, in their original order.
+Consistently renaming a field or column also renames it in the derivative. Its numeric components remain the same.
+<a id="tangent"></a>**`tangent(at)`** and <a id="cotangent"></a>**`cotangent(at)`** give the zero tangent and zero cotangent at `at`, respectively.
+A tuple supplies one entry per position, using the corresponding zero for each position with no selected coordinates. These rules apply recursively.
+Arrays retain their shape and axes, and transposed vectors retain their type. For one selected scalar or array, its tangent or cotangent may be given directly.
+Reading an unknown or excluded component is an error. An empty selection contributes no scalar or array components to its tangent or cotangent.
 A selected input unused by the selected outputs has a zero derivative of the same shape. Tangents with matching structure and selection add componentwise, as do cotangents. Both support real scalar multiplication.
 
 Selected coordinates must be finite, shapes locally constant, and selected outputs differentiable in the selected inputs, even for zero tangents or cotangents.

@@ -106,8 +106,6 @@ measures, and are not part of the measure algebra. Specifically:
 to callables that accept them, returned from user-defined functions, and decomposed
 or projected.
 
-A tuple may contain a string literal, as in `(3.0, "calibration")`.
-
 ### Records
 
 Records comprise ordered named fields, written as `record(name1=val1, name2=val2, ...)`. Field
