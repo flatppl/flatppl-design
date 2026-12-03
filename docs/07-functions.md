@@ -535,26 +535,26 @@ At $x=3$, the function $x^2$ has value $9$ and slope $6$. Both derivative operat
 
 ```flatppl
 square(x) = x * x
-forward = jvp(square, 3.0, 2.0)  # (9.0, 12.0)
-reverse = vjp(square, 3.0, 1.0)  # (9.0, 6.0)
+forward = jvp(fun = square, primals = 3.0, tangents = 2.0)   # (9.0, 12.0)
+reverse = vjp(fun = square, primals = 3.0, cotangent = 1.0)  # (9.0, 6.0)
 ```
 
-<a id="jvp"></a>**`jvp`** (Jacobian–vector product) gives the rate of change of each output along the input `direction`.
+<a id="jvp"></a>**`jvp`** (Jacobian–vector product) gives the rate of change of each output. The input tangents specify the direction.
 Here $x$ changes at rate $2$, so its square changes at rate $6 \times 2 = 12$.
-<a id="vjp"></a>**`vjp`** (vector–Jacobian product) gives the gradient of the weighted sum of the outputs, holding `weights` fixed.
-For a scalar output, weight `1.0` gives its gradient.
+<a id="vjp"></a>**`vjp`** (vector–Jacobian product) gives the gradient of a weighted sum of the outputs. The output cotangent supplies the fixed weights.
+For a scalar output, `cotangent = 1.0` gives its gradient.
 
-For a deterministic callable `f`, let $y$ be the result of the [ordinary call](04-design.md#sec:calling-convention) `f(args)`.
-Let $J$ be its Jacobian in the selected real coordinates. [Griewank and Walther (2008)](17-references.md#griewank2008)
+A deterministic callable `fun` takes the input values `primals`.
+Let $y$ be the result of the [ordinary call](04-design.md#sec:calling-convention) `fun(primals)` and $J$ its Jacobian in the selected real coordinates. [Griewank and Walther (2008)](17-references.md#griewank2008)
 
 | Function | Arguments | Result |
 |---|---|---|
-| [`jvp`](#jvp) | `f, args, direction[, select]` | $(y, Jv)$ for input direction $v$ |
-| [`vjp`](#vjp) | `f, args, weights[, select]` | $(y, J^\mathsf{T}w)$ for output weights $w$ |
-| [`tangent`](#tangent) | `at` or `at, path, value` | Input direction |
-| [`cotangent`](#cotangent) | `at` or `at, path, value` | Output weights |
+| [`jvp`](#jvp) | `fun, primals, tangents[, select]` | $(y, Jv)$ for input tangent $v$ |
+| [`vjp`](#vjp) | `fun, primals, cotangent[, select]` | $(y, J^\mathsf{T}w)$ for output cotangent $w$ |
+| [`tangent`](#tangent) | `at` or `at, path, value` | Input tangent |
+| [`cotangent`](#cotangent) | `at` or `at, path, value` | Output cotangent |
 
-For a vector input, the direction specifies how fast each component changes. A scalar output has one gradient component per input component.
+For a vector input, the tangent specifies how fast each component changes. A scalar output has one gradient component per input component.
 
 ```flatppl
 product(x) = x[1] * x[2]
@@ -563,7 +563,7 @@ along = jvp(product, x, [1.0, -1.0])   # (6.0, 1.0)
 value, gradient = vjp(product, x, 1.0)  # value = 6.0, gradient = [3.0, 2.0]
 ```
 
-<a id="tangent"></a>**`tangent(at)`** gives a zero input direction. <a id="cotangent"></a>**`cotangent(at)`** gives zero output weights.
+<a id="tangent"></a>**`tangent(at)`** gives a zero tangent. <a id="cotangent"></a>**`cotangent(at)`** gives a zero cotangent.
 The three-argument forms set `value` at `path` and leave the other real coordinates zero.
 A path is a tuple position (starting at 1), a field or column name, or a tuple of such steps.
 
@@ -587,13 +587,13 @@ Within a mask, `true` selects all underlying real coordinates and `false` exclud
 Tuple masks have one entry per position. Record masks select the named fields or table columns. Arrays are selected whole.
 For example, `vjp(means, p, 1.0, (of = (total = true)))` gives the same pair as `vjp(means, p, w)` above.
 
-Directions match the selected inputs and weights match the selected outputs, including array shape and orientation.
+The input tangent matches the selected inputs and the output cotangent matches the selected outputs, including array shape and orientation.
 A single selected leaf accepts its numeric value directly. A complete all-real selection also accepts the corresponding tuple, record or table.
 Structured derivatives retain their positions and names. Reading or setting an unknown or excluded leaf is an error.
 A selected input unused by the selected outputs has a zero derivative of the same shape. An empty selection has no numeric leaves.
 Derivatives of the same layout add and admit real scalar multiplication.
 
-The selected map must be differentiable at finite coordinates of locally fixed shape, even for a zero direction or weight.
+The selected map must be differentiable at finite coordinates of locally fixed shape, even for a zero tangent or cotangent.
 Constrained inputs that cannot vary freely, such as a simplex, require an explicit parameterization.
 
 ### Linear algebra
