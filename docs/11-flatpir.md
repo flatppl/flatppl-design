@@ -266,9 +266,10 @@ all metadata — while authored membership stays structural.
   and row count. `<N>` is a positive integer or `%dynamic`; length-changing operations
   such as `filter` are a common source of dynamic row counts.
 - `(%tuple <type1> <type2> ...)` — tuples with at least two elements.
-- `(%tangent <layout>)`, `(%cotangent <layout>)` — structured tangents and cotangents of [derivative products](07-functions.md#sec:derivative-products).
-  The layout preserves the tuple, record or table structure, shape and axes, with `%inactive` at each excluded or non-real leaf.
-  A numeric interface visits selected leaves depth-first in their original order, one argument or result per leaf.
+- `(%tangent <structure>)`, `(%cotangent <structure>)` — structured tangents and cotangents of [derivative products](07-functions.md#sec:derivative-products).
+  For a tuple, record or table, `<structure>` preserves component order, names and table row counts and applies this rule recursively.
+  For a selected real scalar or array it gives the original type. In all other cases it gives `%inactive`.
+  Numeric arguments and results follow this recursive order, one per selected scalar or array.
 - `(%measure (%domain <type>) (%mass <mass>))` — closed measures. `<type>` is the
   type of values that sampling generates and on which density evaluation is
   defined; `<mass>` is the total-mass class (see [below](#total-mass-classes)).

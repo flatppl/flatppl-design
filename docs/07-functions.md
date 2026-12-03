@@ -531,7 +531,7 @@ passes — ensuring the invariant is always validated.
 
 ### <a id="sec:derivative-products"></a>Automatic differentiation
 
-At $x=3$, the function $x^2$ has value $9$ and slope $6$. Both derivative operators return the function value first.
+At $x=3$, the function $x^2$ has value $9$ and slope $6$. Both `jvp` and `vjp` return a tuple with `fun(primals)` first.
 
 ```flatppl
 square(x) = x * x
@@ -541,10 +541,10 @@ reverse = vjp(fun = square, primals = 3.0, cotangent = 1.0)  # (9.0, 6.0)
 
 <a id="jvp"></a>**`jvp`** (Jacobian–vector product) gives the rate of change of each output. The input tangents specify the direction.
 Here $x$ changes at rate $2$, so its square changes at rate $6 \times 2 = 12$.
-<a id="vjp"></a>**`vjp`** (vector–Jacobian product) gives the gradient of a weighted sum of the outputs. The output cotangent supplies the fixed weights.
+<a id="vjp"></a>**`vjp`** (vector–Jacobian product) gives the gradient of a weighted sum of the outputs, treating the output cotangent as constant weights.
 For a scalar output, `cotangent = 1.0` gives its gradient.
 
-A deterministic callable `fun` takes the input values `primals`.
+`primals` supplies the arguments to the deterministic callable `fun`.
 Let $y$ be the result of the [ordinary call](04-design.md#sec:calling-convention) `fun(primals)` and $J$ its Jacobian in the selected real coordinates. [Griewank and Walther (2008)](17-references.md#griewank2008)
 
 | Function | Arguments | Result |
@@ -564,8 +564,8 @@ value, gradient = vjp(product, x, 1.0)  # value = 6.0, gradient = [3.0, 2.0]
 ```
 
 <a id="tangent"></a>**`tangent(at)`** gives a zero tangent. <a id="cotangent"></a>**`cotangent(at)`** gives a zero cotangent.
-The three-argument forms set `value` at `path` and leave the other real coordinates zero.
-A path is a tuple position (starting at 1), a field or column name, or a tuple of such steps.
+The three-argument forms set `value` at the real scalar or array specified by `path` and leave the other real coordinates zero.
+A path is a 1-based tuple index, a string naming a record field or table column, or a tuple of these for nested components.
 
 In a count model, `rate` is the expected count per bin. The integer `bins` has no derivative component.
 
@@ -581,20 +581,18 @@ y2, dp = vjp(means, p, w)       # y2 = y, dp.rate = 4.0
 
 With weights `(per_bin = 1.0, total = 2.0)`, the derivative with respect to the rate is $1 + 2 \times 4 = 9$.
 
-By default, all real scalars and real array entries participate. Arrays retain their shape and axes.
-The optional fixed record `select` restricts inputs (`wrt`) or outputs (`of`). Each omitted mask defaults to all real coordinates.
-Within a mask, `true` selects all underlying real coordinates and `false` excludes them.
-Tuple masks have one entry per position. Record masks select the named fields or table columns. Arrays are selected whole.
+The optional fixed-phase record `select` has fields `wrt` (inputs) and `of` (outputs). Each defaults to all real scalars and all elements of real arrays.
+`true` selects every real coordinate of a component and `false` selects none. Arrays are selected whole.
+A tuple gives one selection per component, in order. A record selects by field or column name and excludes omitted names.
 For example, `vjp(means, p, 1.0, (of = (total = true)))` gives the same pair as `vjp(means, p, w)` above.
 
-The input tangent matches the selected inputs and the output cotangent matches the selected outputs, including array shape and orientation.
-A single selected leaf accepts its numeric value directly. A complete all-real selection also accepts the corresponding tuple, record or table.
-Structured derivatives retain their positions and names. Reading or setting an unknown or excluded leaf is an error.
-A selected input unused by the selected outputs has a zero derivative of the same shape. An empty selection has no numeric leaves.
-Derivatives of the same layout add and admit real scalar multiplication.
+Input tangents and output cotangents preserve tuple positions, field and column names and order, and array shapes and axes. Transposed vectors keep their type.
+For one selected scalar or array, its tangent or cotangent may be given directly. A tuple, record or table of selected real scalars and real arrays can itself serve as a tangent or cotangent.
+Reading or setting an unknown or excluded component is an error. An empty selection contributes no scalar or array components to its tangent or cotangent.
+A selected input unused by the selected outputs has a zero derivative of the same shape. Tangents with matching structure and selection add componentwise, as do cotangents. Both support real scalar multiplication.
 
-The selected map must be differentiable at finite coordinates of locally fixed shape, even for a zero tangent or cotangent.
-Constrained inputs that cannot vary freely, such as a simplex, require an explicit parameterization.
+Selected coordinates must be finite, shapes locally constant, and selected outputs differentiable in the selected inputs, even for zero tangents or cotangents.
+If input coordinates cannot vary freely, as in `stdsimplex(n)`, differentiation requires explicit [free coordinates](03-value-types.md#sec:standard-charts).
 
 ### Linear algebra
 

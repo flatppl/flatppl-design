@@ -106,7 +106,7 @@ measures, and are not part of the measure algebra. Specifically:
 to callables that accept them, returned from user-defined functions, and decomposed
 or projected.
 
-A tuple may contain a fixed string literal, as in `(3.0, "calibration")`.
+A tuple may contain a string literal, as in `(3.0, "calibration")`.
 
 ### Records
 
