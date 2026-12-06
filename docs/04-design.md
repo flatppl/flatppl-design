@@ -871,7 +871,8 @@ vectorized stochastic model building.
 
 *Independence is explicit:* Kernel broadcast means independent elementwise lifting. It
 does not cover dependent sequential kernels, autoregressive chains, or coupled array
-structure. For those, use `jointchain` or `kchain` with explicit indexing.
+structure. For those, use [`markovchain`](06-measure-algebra.md#markovchain) or
+[`kscan`](06-measure-algebra.md#kscan), or `jointchain` or `kchain` with explicit indexing.
 
 *Collection arguments:* FlatPPL does not automatically insert leading or trailing
 dimensions for array arguments, unlike some other languages. It does, however,
