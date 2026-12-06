@@ -21,7 +21,7 @@ const { spawnSync } = require("node:child_process");
 const { readManifest, verifyThemeBundle } = require("./theme-bundle.js");
 
 const REPOSITORY = "https://github.com/flatppl/flatppl-theme";
-const DEFAULT_REF = "v0.1.12";
+const DEFAULT_REF = "v0.1.13";
 const DOWNLOAD_ATTEMPTS = 4;
 const DOWNLOAD_TIMEOUT_MS = 30_000;
 const RETRY_DELAY_MS = 2000;
@@ -37,6 +37,7 @@ const SETUP_HINT =
 // its repository root, so the list doubles as the copy list, as the
 // completeness check on a checkout, and as the drift check on a release.
 const THEME_FILES = [
+  "404.html",
   "assets/android-chrome-192x192.png",
   "assets/android-chrome-512x512.png",
   "assets/apple-touch-icon.png",
@@ -45,10 +46,12 @@ const THEME_FILES = [
   "assets/favicon.ico",
   "assets/logo-original.png",
   "assets/logo.svg",
+  "assets/og-image.png",
   "assets/site.webmanifest",
   "assets/wordmark.svg",
   "components.css",
   "footer.html",
+  "head-meta.html",
   "header.html",
   "LICENSE.md",
   "LICENSES/CC-BY-4.0.txt",

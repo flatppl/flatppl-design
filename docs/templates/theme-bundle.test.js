@@ -108,7 +108,10 @@ for (const manifest of [true, false]) {
         "<html><!-- flatppl-theme:header --><main></main><!-- flatppl-theme:footer --></html>",
       );
     }
-    fs.writeFileSync(path.join(templates, "head.html"), "<head>$pagetitle$</head>\n");
+    fs.writeFileSync(
+      path.join(templates, "head.html"),
+      "<head>$pagetitle$\n<!-- flatppl-theme:head-meta -->\n</head>\n",
+    );
 
     prepareTheme(bundle, templates, output);
 
@@ -119,13 +122,22 @@ for (const manifest of [true, false]) {
     assert.ok(rendered.includes(SAMPLE_FILES["footer.html"].trim()));
     assert.equal(
       fs.readFileSync(path.join(output, "head.html"), "utf8"),
-      "<head>$pagetitle$</head>\n",
+      "<head>$pagetitle$\n"
+      + '<meta property="og:title" content="$pagetitle$">\n'
+      + '<meta name="description" content="$description-meta$">\n'
+      + '<link rel="canonical" href="$canonical-url$">\n'
+      + '<meta property="og:image" content="$og-image$">\n</head>\n',
     );
+    const notFound = fs.readFileSync(path.join(output, "404.html"), "utf8");
+    assert.ok(notFound.includes('data-fp-active="spec"'));
+    assert.ok(notFound.includes('href="/flatppl-theme/tokens.css"'));
+    assert.ok(notFound.includes(header));
+    assert.ok(notFound.includes(SAMPLE_FILES["footer.html"].trim()));
     assert.ok(fs.existsSync(path.join(output, "flatppl-theme/assets/logo.svg")));
 
     const syntaxMap = JSON.parse(SAMPLE_FILES["syntax-map.json"]);
     const syntaxCss = fs.readFileSync(path.join(output, "flatppl-syntax.css"), "utf8");
-    for (const group of syntaxMap.groups) {
+    for (const group of [...syntaxMap.groups, syntaxMap.neutral]) {
       for (const className of group.pandocClasses) {
         assert.match(
           syntaxCss,

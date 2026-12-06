@@ -21,7 +21,7 @@ _prepare-theme = { cmd = "node docs/templates/theme-bundle.js prepare vendor/fla
     "check-theme",
 ] }
 _fetch-grammar = { cmd = "bash docs/templates/fetch-grammar.sh", depends-on = ["_mkdir"] }
-_copy-assets = { cmd = "cp docs/templates/style.css docs/templates/theme-init.js docs/templates/docs-app.js docs/templates/search-helpers.js build/ && cp -r docs/diagrams build/ 2>/dev/null || true", depends-on = [
+_copy-assets = { cmd = "cp docs/templates/style.css docs/templates/theme-init.js docs/templates/docs-app.js docs/templates/search-helpers.js docs/templates/robots.txt docs/templates/sitemap.xml build/ && cp -r docs/diagrams build/ 2>/dev/null || true", depends-on = [
     "_prepare-theme",
     "_mkdir",
     "test-js",
@@ -43,7 +43,8 @@ _prerender-math = { cmd = "node docs/templates/prerender-katex.js", depends-on =
 _check-html = { cmd = "node docs/templates/check-html.js build/index.html docs", depends-on = [
     "_prerender-math",
 ] }
-_pandoc-legal = { cmd = "pandoc docs/legal-notice.md -o build/legal-notice.html --standalone --template=build/page.html --css=style.css --title-prefix=FlatPPL --metadata lang=en", depends-on = [
+_pandoc-legal = { cmd = "pandoc docs/legal-notice.md -o build/legal-notice.html --standalone --template=build/page.html --metadata-file=build/site-metadata.json --css=style.css --title-prefix=FlatPPL --metadata lang=en", depends-on = [
+    "_site-metadata",
     "_copy-assets",
 ] }
 build-html = { depends-on = ["_check-html", "_pandoc-legal"] }
