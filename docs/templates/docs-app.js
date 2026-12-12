@@ -321,15 +321,14 @@
           references.set(entry.referenceId, { name: name, kind: kind });
         }
       } else if (cells.length >= 3 && (kind === 'function' || kind === 'construct' || kind === 'name')) {
-        // Some built-ins (e.g. sum) only have a reference row. Link to the
-        // enclosing section and highlight the precise row in this document.
+        // Built-ins with only a reference row have an anchor on the name.
         cells[0].querySelectorAll('code').forEach(function (code) {
           var name = code.textContent;
           if (!/^[a-z_]\w*$/i.test(name)) return;
           var args = header[1].textContent.trim() === 'Arguments' ? '(' + searchText(cells[1]) + ')' : '';
           tableDefinitions.push(Object.assign({}, entry, {
             name: name, kind: kind, signature: name + args, text: searchText(cells[2]),
-            targetId: entry.sectionId, blockId: entry.targetId
+            targetId: code.id || entry.sectionId, blockId: entry.targetId
           }));
         });
       }
