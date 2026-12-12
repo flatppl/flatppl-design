@@ -76,25 +76,19 @@
     });
   });
 
-  // Scroll spy via IntersectionObserver. rootMargin '-80px 0px 0px 0px'
-  // shifts the trigger line 80px below the viewport top: a heading is in
-  // `passed` once its top has crossed above that line. The observer is the
-  // trigger; `passed` is rebuilt from live positions on each callback (see
-  // below). Avoids polling on every scroll tick (layout thrash on long
-  // docs) and adapts automatically to resize, font load, theme change,
-  // sidebar collapse.
-  var passed = new Set();
+  // Match the reading offset on each side of the mobile drawer breakpoint.
+  var mobileMediaQuery = matchMedia('(max-width: 60em)');
   var lastActive = '';
 
   function applyActive(current) {
-    var changed = current && current !== lastActive;
-    if (changed) {
+    if (current === lastActive) return;
+    lastActive = current;
+    if (current) {
       // Only replace a hash written by the scroll spy. A search or a deep
       // link can point at a definition between two observed headings.
       if (!location.hash || (history.state && history.state.scrollSpy)) {
         history.replaceState({ scrollSpy: true }, '', '#' + current);
       }
-      lastActive = current;
     }
 
     sectionItems.forEach(function (s) {
@@ -105,126 +99,39 @@
       s.link.classList.toggle('active', isActive);
       if (isActive) {
         s.link.setAttribute('aria-current', 'location');
-        if (changed) s.link.scrollIntoView({ block: 'nearest' });
+        if (current === s.id) s.link.scrollIntoView({ block: 'nearest' });
       } else { s.link.removeAttribute('aria-current'); }
 
       for (var k = 0; k < s.subLinks.length; k++) {
         var sl = s.subLinks[k];
         var subActive = sl.id === current;
         sl.link.classList.toggle('active', subActive);
-        if (subActive) { sl.link.setAttribute('aria-current', 'location'); }
+        if (subActive) {
+          sl.link.setAttribute('aria-current', 'location');
+          sl.link.scrollIntoView({ block: 'nearest' });
+        }
         else { sl.link.removeAttribute('aria-current'); }
       }
     });
   }
 
+  // A long jump can skip every visible heading. Find the last heading
+  // above the reading line in document order, even after such a jump.
   function recomputeActive() {
-    var current = '';
-    for (var i = 0; i < allEls.length; i++) {
-      if (passed.has(allEls[i].id)) current = allEls[i].id;
+    var edge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 16;
+    var low = 0, high = allEls.length;
+    while (low < high) {
+      var mid = Math.floor((low + high) / 2);
+      if (allEls[mid].el.getBoundingClientRect().top <= edge) low = mid + 1;
+      else high = mid;
     }
-    applyActive(current);
+    applyActive(low ? allEls[low - 1].id : '');
   }
 
-  var io = new IntersectionObserver(function () {
-    // Rebuild `passed` from each heading's current position rather than
-    // patching the fired entries. An anchor-jump (clicking a sidebar
-    // link) moves scroll discontinuously: headings that leap from below
-    // the viewport to above it never cross a threshold, so IO fires no
-    // entry for them and incremental updates desync. A jump always pushes
-    // previously-visible content out of view, firing at least one entry,
-    // so this full resync runs. Layout reads happen only on crossing
-    // events (rare), not every scroll tick.
-    passed.clear();
-    for (var i = 0; i < allEls.length; i++) {
-      if (allEls[i].el.getBoundingClientRect().top < 80) passed.add(allEls[i].id);
-    }
-    recomputeActive();
-  }, { rootMargin: '-80px 0px 0px 0px', threshold: [0, 1] });
-
-  allEls.forEach(function (item) { io.observe(item.el); });
-
-  // Sidebar toggle (mobile hamburger / wide-screen reopen)
-  var toggle = document.getElementById('sidebar-toggle');
-  var sidebar = document.getElementById('sidebar');
-  var collapseBtn = document.getElementById('sidebar-collapse');
-  var backdrop = document.getElementById('sidebar-backdrop');
-  var mobileMediaQuery = window.matchMedia('(max-width: 60em)');
-  toggle.setAttribute('aria-controls', 'sidebar');
-  toggle.setAttribute('aria-expanded', 'false');
-
-  function updateSidebarInert() {
-    var narrow = mobileMediaQuery.matches;
-    var hidden = narrow
-      ? !sidebar.classList.contains('open')
-      : document.body.classList.contains('sidebar-hidden');
-    if (hidden) { sidebar.setAttribute('inert', ''); }
-    else { sidebar.removeAttribute('inert'); }
-  }
-
-  function saveSidebarState(hidden) {
-    try {
-      if (hidden) { localStorage.setItem('sidebar-hidden', '1'); }
-      else { localStorage.removeItem('sidebar-hidden'); }
-    } catch (e) { }
-  }
-
-  // Mobile: toggle open/close; Wide: always opens (collapse btn handles closing)
-  toggle.addEventListener('click', function () {
-    if (mobileMediaQuery.matches) {
-      var isOpen = sidebar.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    } else {
-      document.body.classList.remove('sidebar-hidden');
-      toggle.setAttribute('aria-expanded', 'true');
-      saveSidebarState(false);
-    }
-    updateSidebarInert();
-  });
-
-  // Wide-screen collapse button (lives inside sidebar)
-  collapseBtn.addEventListener('click', function () {
-    document.body.classList.add('sidebar-hidden');
-    toggle.setAttribute('aria-expanded', 'false');
-    collapseBtn.setAttribute('aria-expanded', 'false');
-    saveSidebarState(true);
-    updateSidebarInert();
-  });
-
-  function closeMobileSidebar() {
-    sidebar.classList.remove('open');
-    toggle.setAttribute('aria-expanded', 'false');
-    updateSidebarInert();
-  }
-  backdrop.addEventListener('click', closeMobileSidebar);
-
-  // Only close on actual link clicks — keeps future expand carets / disclosure
-  // controls inside the nav from inadvertently dismissing the mobile sidebar.
-  nav.addEventListener('click', function (e) {
-    if (!e.target.closest('a')) return;
-    closeMobileSidebar();
-  });
-  mobileMediaQuery.addEventListener('change', function (e) {
-    if (e.matches) {
-      document.body.classList.remove('sidebar-hidden');
-      toggle.setAttribute('aria-expanded', sidebar.classList.contains('open') ? 'true' : 'false');
-    } else {
-      sidebar.classList.remove('open');
-      toggle.setAttribute('aria-expanded', document.body.classList.contains('sidebar-hidden') ? 'false' : 'true');
-    }
-    updateSidebarInert();
-  });
-
-  // Restore persisted sidebar collapse (wide screen only)
-  try {
-    if (!mobileMediaQuery.matches && localStorage.getItem('sidebar-hidden') === '1') {
-      document.body.classList.add('sidebar-hidden');
-      toggle.setAttribute('aria-expanded', 'false');
-      collapseBtn.setAttribute('aria-expanded', 'false');
-    }
-  } catch (e) { }
-
-  updateSidebarInert();
+  window.addEventListener('scroll', recomputeActive, { passive: true });
+  window.addEventListener('resize', recomputeActive);
+  window.addEventListener('load', recomputeActive);
+  recomputeActive();
 
   // Full-text search. Index content blocks once on load; open a centred
   // dialog on demand so the main nav is never displaced.
@@ -407,7 +314,8 @@
 
     var pulseTimer = null;
     function jumpTo(entry, query) {
-      if (mobileMediaQuery.matches) closeMobileSidebar();
+      var close = document.querySelector('#sidebar:not([hidden]) .fp-contents-close');
+      if (mobileMediaQuery.matches && close) close.click();
       // Capture the previous reading position before moving the viewport.
       history.pushState(null, '', '#' + entry.targetId);
       entry.el.setAttribute('tabindex', '-1');
