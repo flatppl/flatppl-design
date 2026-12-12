@@ -255,11 +255,16 @@ editors, can support it consistently.
 `flatppl` on a raw string, `flatppl(r"""<FlatPPL code>""")`, e.g.
 
 ```python
+from flatppl import flatppl
+
 model = flatppl(r"""
 mu = elementof(reals)
 x ~ Normal(mu = mu, sigma = 1)
 """)
 ```
+
+The call returns a FlatPPL module. Compilation requires a query module that
+declares [`inputs` and `outputs`](13-determinization.md#sec:determinization-signature).
 
 FlatPPL is not indentation-sensitive, so leading horizontal whitespace from an
 indented Python block does not affect the model.
@@ -274,9 +279,9 @@ x ~ Normal(mu = mu, sigma = 1)
 """
 ```
 
-
-Host data enters an embedded model only through the explicit input mechanisms
-(`external`, `load_data`, and parameterized `load_module`); embedded FlatPPL
+The host can supply data through `external`, `load_data`, or parameterized
+`load_module`. On each call, the host supplies values for the compiled
+function's `inputs`, including `elementof` parameters. Embedded FlatPPL
 does not capture host-language variables, and host string interpolation should
 not be used to splice values into a model, as that would bake constants into
 the graph instead of creating input nodes.
