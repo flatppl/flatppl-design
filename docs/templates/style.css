@@ -268,12 +268,22 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
     flex: 1;
 }
 
-#search-dialog-results>li {
+#search-dialog-results ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#search-dialog-results>li>.search-result-heading {
+    padding: 0.8rem 1rem 0.25rem;
+}
+
+#search-dialog-results li+li {
     border-top: 1px solid var(--border-light);
 }
 
-#search-dialog-results>li:first-child {
-    border-top: none;
+.search-result .search-result-heading {
+    margin-top: 0.25em;
 }
 
 #search-dialog-empty {
@@ -286,6 +296,7 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 
 .search-result {
     display: block;
+    overflow-wrap: anywhere;
     padding: 0.5em 1em;
     text-decoration: none;
     border-left: 3px solid transparent;
