@@ -140,6 +140,8 @@ of which may or may not be significant. The total number of inputs is never zero
   boundary inputs with significant order, given either all as keyword arguments
   or all as bare binding names or placeholders (see
   [reification boundaries](#sec:functionof)).
+- [`jvp`](07-functions.md#jvp) and [`vjp`](07-functions.md#vjp) take two distinguished inputs and
+  [`gradient`](07-functions.md#gradient) takes one. Each then takes one or more named variables in order.
 - `lawof`, `fixed`: One distinguished input.
 - `broadcast`: One distinguished input for the function to be broadcast, plus
   named or unnamed inputs that match the inputs of that function.
