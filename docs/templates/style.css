@@ -19,13 +19,6 @@
     --author-aff: var(--fp-text-muted);
     --anchor-color: var(--fp-text-faint);
     --th-bg: var(--fp-surface);
-    --syntax-red: var(--fp-syn-red);
-    --syntax-yellow: var(--fp-syn-yellow);
-    --syntax-green: var(--fp-syn-green);
-    --syntax-cyan: var(--fp-syn-cyan);
-    --syntax-blue: var(--fp-syn-blue);
-    --syntax-purple: var(--fp-syn-purple);
-    --syntax-comment: var(--fp-syn-comment);
 }
 
 /* ── Base ─────────────────────────────────────────────── */
@@ -138,13 +131,12 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
     padding: 0.4em 0.6em;
     font-size: 0.85em;
     font-family: inherit;
-    color: var(--sidebar-sub-text);
+    color: var(--fp-text-faint);
     background: var(--bg-color);
     border: 1px solid var(--sidebar-border);
     border-radius: 4px;
     text-align: left;
     cursor: pointer;
-    opacity: 0.8;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -157,13 +149,12 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
     border-color: var(--sidebar-border);
     border-bottom-width: 1px;
     padding: 0.05em 0.35em;
-    opacity: 0.75;
+    color: inherit;
     flex-shrink: 0;
 }
 
 #sidebar-search-trigger:hover {
     border-color: var(--link-color);
-    opacity: 1;
 }
 
 #sidebar-nav {
@@ -271,8 +262,8 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 }
 
 #search-dialog-input::placeholder {
-    color: var(--sidebar-sub-text);
-    opacity: 0.8;
+    color: var(--fp-text-faint);
+    opacity: 1;
 }
 
 #search-dialog-results {
@@ -536,6 +527,22 @@ pre code {
     font-size: 0.85em;
 }
 
+/* The theme sets prose blocks to --fp-size-prose. Code inside them keeps its
+   size relative to --fp-size-base, as everywhere else on the page. */
+:is(p, li, dd, blockquote) code:not(pre code) {
+    font-size: calc(var(--fp-size-base) * 0.875);
+}
+
+:is(li, dd, blockquote) :is(pre, .code-wrapper, .table-wrapper) {
+    font-size: var(--fp-size-base);
+}
+
+/* These blocks have their own smaller size, so their code scales with it. */
+.source-revision code,
+#TOC code {
+    font-size: 0.875em;
+}
+
 /* Pandoc wraps syntax-highlighted pre in div.sourceCode; move chrome there
    so overflow:hidden cleanly clips the rounded corners */
 div.sourceCode {
@@ -670,6 +677,11 @@ hr {
 
 #TOC>ul {
     padding-left: 0;
+}
+
+/* Navigation, not prose: keep the base size the theme gives prose list items. */
+#TOC li {
+    font-size: inherit;
 }
 
 #TOC a {
@@ -846,164 +858,6 @@ section.footnotes ol {
     overflow-y: hidden;
     padding: 0.2em 0;
 }
-
-/* ── Syntax highlighting (One Dark, dark mode only) ───── */
-[data-theme="dark"] code span.al {
-    color: var(--syntax-red);
-    font-weight: bold;
-}
-
-/* Alert */
-[data-theme="dark"] code span.an {
-    color: var(--syntax-comment);
-}
-
-/* Annotation */
-[data-theme="dark"] code span.at {
-    color: var(--link-color);
-}
-
-/* Attribute */
-[data-theme="dark"] code span.bn {
-    color: var(--syntax-blue);
-}
-
-/* BaseN */
-[data-theme="dark"] code span.cf {
-    color: var(--link-color);
-}
-
-/* ControlFlow */
-[data-theme="dark"] code span.ch {
-    color: var(--syntax-green);
-}
-
-/* Char */
-[data-theme="dark"] code span.cn {
-    color: var(--syntax-comment);
-}
-
-/* Constant */
-[data-theme="dark"] code span.co {
-    color: var(--syntax-comment);
-    font-style: italic;
-}
-
-/* Comment */
-[data-theme="dark"] code span.cv {
-    color: var(--syntax-comment);
-}
-
-/* CommentVar */
-[data-theme="dark"] code span.do {
-    color: var(--syntax-comment);
-}
-
-/* Documentation */
-[data-theme="dark"] code span.dt {
-    color: var(--link-color);
-}
-
-/* DataType */
-[data-theme="dark"] code span.dv {
-    color: var(--syntax-blue);
-}
-
-/* DecVal */
-[data-theme="dark"] code span.er {
-    color: var(--syntax-red);
-}
-
-/* Error */
-[data-theme="dark"] code span.fl {
-    color: var(--syntax-blue);
-}
-
-/* Float */
-[data-theme="dark"] code span.fu {
-    color: var(--link-color);
-}
-
-/* Function */
-[data-theme="dark"] code span.in {
-    color: var(--syntax-comment);
-}
-
-/* Information */
-[data-theme="dark"] code span.kw {
-    color: var(--link-color);
-}
-
-/* Keyword */
-[data-theme="dark"] code span.op {
-    color: var(--syntax-cyan);
-}
-
-/* Operator */
-[data-theme="dark"] code span.ot {
-    color: var(--syntax-comment);
-}
-
-/* Other */
-[data-theme="dark"] code span.pp {
-    color: var(--syntax-comment);
-}
-
-/* Preprocessor */
-[data-theme="dark"] code span.sc {
-    color: var(--syntax-cyan);
-}
-
-/* SpecialChar */
-[data-theme="dark"] code span.ss {
-    color: var(--syntax-green);
-}
-
-/* SpecialString */
-[data-theme="dark"] code span.st {
-    color: var(--syntax-green);
-}
-
-/* String */
-[data-theme="dark"] code span.va {
-    color: var(--syntax-red);
-}
-
-/* Variable */
-[data-theme="dark"] code span.vs {
-    color: var(--syntax-green);
-}
-
-/* VerbatimString */
-[data-theme="dark"] code span.wa {
-    color: var(--syntax-comment);
-}
-
-/* Warning */
-
-/* ── FlatPPL semantic palette ─────────────────────────────
-   Scoped to code.flatppl, overriding BOTH the inline tango palette (which
-   governs light mode via `$styles.html()$`) and the shared One-Dark overrides
-   above (dark mode). Both base palettes collapse kernels/analysis/builtins/
-   keywords onto one colour and leave combinators (bu), higher-order (im) and
-   set-ctors (ex) unstyled, so the semantic categories are indistinguishable
-   without these rules. Colours come from the theme-aware --syntax-* vars
-   (defined for light in :root and for dark in [data-theme="dark"]), so one
-   un-gated rule set covers both themes and tracks the site palette. These
-   selectors (0,2,2) tie the shared dark rules and beat the tango rules, and
-   sit later in the file, so they win in both themes.
-   Mapping: dt=distribution kernels, bu=measure combinators, cf=analysis ops,
-   im=higher-order, ex=set constructors, cn=constants, do=doc-comments,
-   re=holes. (vs=predefined-sets, va=reserved, st/op/numbers keep their base
-   palette colours.) */
-code.flatppl span.dt { color: var(--syntax-yellow); }  /* distribution kernels */
-code.flatppl span.bu { color: var(--syntax-purple); }  /* measure combinators  */
-code.flatppl span.cf { color: var(--syntax-blue); }    /* analysis operations  */
-code.flatppl span.im { color: var(--syntax-cyan); }    /* higher-order         */
-code.flatppl span.ex { color: var(--syntax-green); }   /* set constructors     */
-code.flatppl span.cn { color: var(--syntax-red); }     /* constants            */
-code.flatppl span.do { color: var(--syntax-comment); font-style: italic; } /* doc-comments */
-code.flatppl span.re { color: var(--syntax-comment); } /* holes                */
 
 /* ── Print ────────────────────────────────────────────── */
 /* Keep the shared footer visible at the viewport edge without changing its
