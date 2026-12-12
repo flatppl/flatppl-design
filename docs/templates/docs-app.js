@@ -89,7 +89,11 @@
   function applyActive(current) {
     var changed = current && current !== lastActive;
     if (changed) {
-      history.replaceState(null, '', '#' + current);
+      // Only replace a hash written by the scroll spy. A search or a deep
+      // link can point at a definition between two observed headings.
+      if (!location.hash || (history.state && history.state.scrollSpy)) {
+        history.replaceState({ scrollSpy: true }, '', '#' + current);
+      }
       lastActive = current;
     }
 
@@ -187,20 +191,18 @@
     updateSidebarInert();
   });
 
-  // Backdrop tap closes sidebar on mobile
-  backdrop.addEventListener('click', function () {
+  function closeMobileSidebar() {
     sidebar.classList.remove('open');
     toggle.setAttribute('aria-expanded', 'false');
     updateSidebarInert();
-  });
+  }
+  backdrop.addEventListener('click', closeMobileSidebar);
 
   // Only close on actual link clicks — keeps future expand carets / disclosure
   // controls inside the nav from inadvertently dismissing the mobile sidebar.
   nav.addEventListener('click', function (e) {
     if (!e.target.closest('a')) return;
-    sidebar.classList.remove('open');
-    toggle.setAttribute('aria-expanded', 'false');
-    updateSidebarInert();
+    closeMobileSidebar();
   });
   mobileMediaQuery.addEventListener('change', function (e) {
     if (e.matches) {
@@ -239,34 +241,40 @@
   }
 
   if (searchTrigger && searchDialog && searchInput && resultsList) {
-    var BLOCK_SEL = 'p, li, pre, blockquote, td, th, dt, dd, figcaption, h1, h2, h3, h4, h5, h6';
+    var BLOCK_SEL = 'p, li, pre, blockquote, tr, dt, dd, figcaption, h1, h2, h3, h4, h5, h6';
     var HEAD_SEL = ' H1 H2 H3 H4 H5 H6 ';
-    // Gather raw blocks from the DOM. Anchor-id assignment and PRE capping are
-    // the only DOM concerns; the heading-stack walk that derives each block's
-    // heading path and section id is pure and lives in
-    // SearchHelpers.buildIndexEntries, so it can be unit-tested without a DOM.
-    // Element refs are re-attached by index after the pure pass.
-    // T7 (reviewed): this DOM glue (block gather, blockEls<->index zip, demote
-    // derivation) has no node:test coverage — node has no DOM. The pure layer it
-    // feeds is fully unit-tested; a jsdom smoke test would close this boundary
-    // if the glue ever grows logic worth isolating.
+
+    // KaTeX includes MathML, TeX source and display text for the same formula.
+    // Read one copy, leaving the accessible document intact.
+    function searchText(el) {
+      if (el.querySelector('.katex')) {
+        el = el.cloneNode(true);
+        el.querySelectorAll('.katex-mathml').forEach(function (math) { math.remove(); });
+      }
+      return el.textContent.replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function tableText(row) {
+      var cells = Array.from(row.cells, searchText);
+      // Implementation mappings can give the same name in every column.
+      if (new Set(cells).size === 1) {
+        return cells[0] + ' · ' + Array.from(row.closest('table').rows[0].cells, searchText).join(', ');
+      }
+      return cells.join(' · ');
+    }
+
     var contentEl = document.getElementById('main-content');
     var syntheticIdCounter = 0;
     var blockEls = [];
     var blocks = [];
     [].forEach.call(contentEl ? contentEl.querySelectorAll(BLOCK_SEL) : [], function (el) {
+      if (el.closest('#full-toc, thead') || (el.tagName !== 'TR' && el.closest('table'))) return;
       var isHeading = HEAD_SEL.indexOf(' ' + el.tagName + ' ') !== -1;
-      // Strip the trailing anchor marker(s) pandoc appends to headings — the
-      // number-section "#" plus the html-anchors link "#", i.e. one OR MORE.
-      var text = el.textContent.replace(/\s*#+\s*$/, '').trim();
+      var isTable = el.tagName === 'TR';
+      if (!isHeading && !isTable && el.querySelector(BLOCK_SEL)) return;
+      var text = isTable ? tableText(el)
+        : el.tagName === 'PRE' ? el.textContent.trim() : searchText(el);
       if (!text) return;
-      if (!isHeading && el.querySelector(BLOCK_SEL)) return;
-      // PRE: cap to 400 chars so one long <pre> can't bloat the Fuse payload
-      // (slice is a no-op when shorter, so no length guard needed). Else:
-      // collapse the source's newlines/indentation so heading paths and snippets
-      // read cleanly AND demote-prefix matching works (rendered headings carry
-      // literal newlines otherwise).
-      text = el.tagName === 'PRE' ? text.slice(0, 400) : text.replace(/\s+/g, ' ');
       // Guarantee every indexed block has its own anchor so result hrefs are
       // always valid and the URL hash matches the scrolled element.
       if (!el.id) { el.id = 'search-anchor-' + (++syntheticIdCounter); }
@@ -275,10 +283,9 @@
         id: el.id,
         text: text,
         isHeading: isHeading,
+        number: el.dataset.number,
         level: isHeading ? parseInt(el.tagName.slice(1), 10) : 0,
-        // Reference tables (distributions, functions, modules, profile mappings)
-        // are canonical concise definitions; flag so search can boost them.
-        isTable: !!el.closest('table')
+        isTable: isTable
       });
     });
     // If search-helpers.js failed to load, leave the index empty — runSearch's
@@ -290,9 +297,74 @@
     index = (typeof SearchHelpers !== 'undefined' && SearchHelpers.attachElements)
       ? SearchHelpers.attachElements(index, blockEls) : [];
 
+    // Link spelling is authoritative (e.g. ChiSquared links to #chisq).
+    // Resolve the links in a second pass because a definition may precede its table.
+    var references = new Map();
+    var definitions = [];
+    var tableDefinitions = [];
+    index.forEach(function (entry) {
+      var el = entry.el;
+      if (el.tagName !== 'PRE') {
+        entry.symbols = Array.from(el.querySelectorAll('code'), function (code) { return code.textContent; })
+          .join(' ').split(/\s+/)
+          .filter(function (s) { return /^[^\p{L}\p{N}_\s]+$/u.test(s); });
+      }
+      if (!entry.isTable) return;
+      var cells = el.cells;
+      var header = el.closest('table').rows[0].cells;
+      var kind = header[0].textContent.trim().toLowerCase();
+      var link = cells[0].querySelector('a[href^="#"]');
+      if (link) {
+        var name = link.textContent.trim();
+        if (link.querySelector('code') && /^[a-z_]\w*$/i.test(name)) {
+          entry.referenceId = link.hash.slice(1);
+          references.set(entry.referenceId, { name: name, kind: kind });
+        }
+      } else if (cells.length >= 3 && (kind === 'function' || kind === 'construct' || kind === 'name')) {
+        // Some built-ins (e.g. sum) only have a reference row. Link to the
+        // enclosing section and highlight the precise row in this document.
+        cells[0].querySelectorAll('code').forEach(function (code) {
+          var name = code.textContent;
+          if (!/^[a-z_]\w*$/i.test(name)) return;
+          var args = header[1].textContent.trim() === 'Arguments' ? '(' + searchText(cells[1]) + ')' : '';
+          tableDefinitions.push(Object.assign({}, entry, {
+            name: name, kind: kind, signature: name + args, text: searchText(cells[2]),
+            targetId: entry.sectionId, blockId: entry.targetId
+          }));
+        });
+      }
+    });
+    index.forEach(function (entry) {
+      if (entry.isTable || entry.el.tagName === 'PRE') return;
+      entry.el.querySelectorAll('span[id]:empty').forEach(function (anchor) {
+        var ref = references.get(anchor.id);
+        var name = ref ? ref.name : anchor.id;
+        var code = Array.from(entry.el.querySelectorAll('code')).find(function (c) {
+          return c.textContent.split('(')[0] === name;
+        });
+        if (!code && ref) code = entry.el.querySelector('code');
+        if (!code) return;
+        var signature = searchText(code);
+        var description = entry.text.slice(entry.text.indexOf(signature) + signature.length)
+          .replace(/^\s*\/ .*? — /, '').replace(/^[\s—]+/, '');
+        definitions.push(Object.assign({}, entry, {
+          name: name, kind: ref && ref.kind, signature: signature, text: description,
+          targetId: anchor.id, blockId: entry.targetId
+        }));
+      });
+    });
+    var defined = new Set(definitions.map(function (def) { return def.name; }));
+    tableDefinitions.forEach(function (def) {
+      if (!defined.has(def.name)) definitions.push(def);
+    });
+
     var fuseSearch = null;
+    var fuseNames = null;
     function getFuse() {
-      if (!fuseSearch) fuseSearch = new Fuse(index, SearchHelpers.searchFuseOptions);
+      if (!fuseSearch) {
+        fuseSearch = new Fuse(index, SearchHelpers.searchFuseOptions);
+        fuseNames = new Fuse(definitions, { keys: ['name'], includeScore: true, threshold: 0.35 });
+      }
       return fuseSearch;
     }
 
@@ -314,10 +386,35 @@
     var overviewHeading = overviewEl && overviewEl.closest('h1, h2, h3, h4, h5, h6');
     if (overviewHeading) { demoteHeadings.push(cleanHeading(overviewHeading).toLowerCase()); }
 
+    // A code block (especially the grammar) may span several screens. Bring
+    // the matching line into view without changing the source or its markup.
+    function revealCode(block, query) {
+      var pattern = SearchHelpers.snippetRegexes(query, [query])[0];
+      var walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        var node = walker.currentNode;
+        var start = node.data.search(pattern);
+        if (start < 0) continue;
+        var range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + query.length);
+        var hit = range.getBoundingClientRect();
+        var box = block.getBoundingClientRect();
+        if (box.height > window.innerHeight / 2) window.scrollBy(0, hit.top - window.innerHeight / 2);
+        if (hit.left < box.left || hit.right > box.right) block.scrollLeft += hit.left - box.left - 16;
+        break;
+      }
+    }
+
     var pulseTimer = null;
-    function jumpTo(entry) {
-      entry.el.scrollIntoView({ block: 'center' });
-      if (entry.targetId) { history.replaceState(null, '', '#' + entry.targetId); }
+    function jumpTo(entry, query) {
+      if (mobileMediaQuery.matches) closeMobileSidebar();
+      // Capture the previous reading position before moving the viewport.
+      history.pushState(null, '', '#' + entry.targetId);
+      entry.el.setAttribute('tabindex', '-1');
+      entry.el.focus({ preventScroll: true });
+      entry.el.scrollIntoView({ block: entry.isHeading ? 'start' : 'center' });
+      if (entry.el.tagName === 'PRE') revealCode(entry.el, query);
       if (pulseTimer !== null) { clearTimeout(pulseTimer); }
       document.querySelectorAll('.search-hit').forEach(function (e) {
         e.classList.remove('search-hit');
@@ -329,8 +426,46 @@
       }, 1600);
     }
 
-    var MAX_RESULTS = 40;
+    function renderResult(entry, q, terms) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = '#' + entry.targetId;
+      a.className = 'fp-nav-item search-result';
+      function line(className, content) {
+        var span = document.createElement('span');
+        span.className = className;
+        span.innerHTML = SearchHelpers.buildSnippet(content, q, undefined, terms);
+        a.appendChild(span);
+      }
+      if (entry.signature || entry.isHeading) {
+        line('search-result-snippet is-heading', entry.signature || entry.text);
+      }
+      if (!entry.isHeading && entry.text) {
+        var description = entry.signature ? entry.text.split(/(?<=\.)\s+(?=[A-Z])/)[0] : entry.text;
+        line('search-result-snippet', description);
+      }
+      var path = entry.heading.split(' - ');
+      if (entry.isHeading) path.pop();
+      var context = [entry.number && '§' + entry.number, path.pop()].filter(Boolean);
+      if (context.length) {
+        var h = document.createElement('span');
+        h.className = 'search-result-heading';
+        h.textContent = context.join(' · ');
+        a.appendChild(h);
+      }
+      a.addEventListener('click', function (ev) {
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        ev.preventDefault();
+        searchDialog.close();
+        jumpTo(entry, q);
+      });
+      li.appendChild(a);
+      return li;
+    }
+
     function runSearch() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
       var q = searchInput.value.trim();
       resultsList.innerHTML = '';
       if (emptyMsg) { emptyMsg.hidden = true; }
@@ -344,77 +479,51 @@
         return;
       }
 
-      var results = SearchHelpers.computeResults({
+      var groups = SearchHelpers.searchGroups({
         rawQuery: q,
         fuse: getFuse(),
+        fuseNames: fuseNames,
         index: index,
-        maxResults: MAX_RESULTS,
+        definitions: definitions,
         demoteHeadings: demoteHeadings
       });
 
-      // Compile the snippet term regexes ONCE per search (not per row) and reuse
-      // them across every rendered result (P2).
-      var snipTerms = SearchHelpers.snippetRegexes(q);
-
-      // Build all rows into a detached fragment, then attach once — avoids a
-      // reflow per row. forEach's per-iteration scope captures `entry` for the
-      // click handler, so no IIFE is needed.
+      var terms = SearchHelpers.snippetRegexes(q);
       var frag = document.createDocumentFragment();
-      results.forEach(function (res) {
-        var entry = res.item;
-
+      var n = 0;
+      Object.keys(groups).forEach(function (label) {
+        var entries = groups[label];
+        if (!entries.length) return;
+        n += entries.length;
         var li = document.createElement('li');
-        var a = document.createElement('a');
-        a.href = '#' + entry.targetId;
-        a.className = 'fp-nav-item search-result';
-        if (entry.heading) {
-          var h = document.createElement('span');
-          h.className = 'search-result-heading';
-          h.textContent = entry.heading;
-          a.appendChild(h);
-        }
-        var sn = document.createElement('span');
-        sn.className = 'search-result-snippet' + (entry.isHeading ? ' is-heading' : '');
-        sn.innerHTML = SearchHelpers.buildSnippet(entry.text, q, undefined, snipTerms);
-        a.appendChild(sn);
-
-        a.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          searchDialog.close();
-          jumpTo(entry);
-        });
-
-        li.appendChild(a);
+        var title = document.createElement('span');
+        title.className = 'search-result-heading';
+        title.textContent = label;
+        li.appendChild(title);
+        var list = document.createElement('ul');
+        list.setAttribute('aria-label', label);
+        entries.forEach(function (entry) { list.appendChild(renderResult(entry, q, terms)); });
+        li.appendChild(list);
         frag.appendChild(li);
       });
       resultsList.appendChild(frag);
-      if (emptyMsg) { emptyMsg.hidden = results.length > 0; }
+      resultsList.scrollTop = 0;
+      if (emptyMsg) { emptyMsg.hidden = n > 0; }
       if (searchStatus) {
-        var n = results.length;
         searchStatus.textContent = n === 0 ? 'No matches' : n + ' result' + (n === 1 ? '' : 's');
       }
     }
 
     var searchDebounceTimer = null;
-    function clearSearch() {
-      if (searchDebounceTimer !== null) {
-        clearTimeout(searchDebounceTimer);
-        searchDebounceTimer = null;
-      }
-      searchInput.value = '';
-      resultsList.innerHTML = '';
-      if (emptyMsg) { emptyMsg.hidden = true; }
-      if (searchStatus) { searchStatus.textContent = ''; }
-    }
-
     function debouncedSearch() {
-      if (searchDebounceTimer !== null) { clearTimeout(searchDebounceTimer); }
-      searchDebounceTimer = setTimeout(function () { searchDebounceTimer = null; runSearch(); }, 120);
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(runSearch, 120);
     }
 
     function openSearch() {
       searchDialog.showModal();
       searchInput.focus();
+      searchInput.select();
       // Build the Fuse index now (behind the dialog-open) so the first query
       // doesn't pay the ~2-3k-entry build cost on the main thread.
       if (typeof SearchHelpers !== 'undefined' && typeof Fuse !== 'undefined') { getFuse(); }
@@ -441,9 +550,19 @@
     // Arrow-key navigation: Down from input enters results; Up/Down in results;
     // Up on first result returns focus to input.
     searchInput.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') {
+      // The native search field would consume Escape and erase the query.
+      if (!e.isComposing && e.key === 'Escape') {
+        e.preventDefault();
+        searchDialog.close();
+        return;
+      }
+      if (!e.isComposing && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+        if (searchDebounceTimer !== null) runSearch();
         var first = resultsList.querySelector('a.search-result');
-        if (first) { e.preventDefault(); first.focus(); }
+        if (!first) return;
+        e.preventDefault();
+        if (e.key === 'Enter') first.click();
+        else first.focus();
       }
     });
 
@@ -464,9 +583,6 @@
     searchDialog.addEventListener('click', function (e) {
       if (e.target === searchDialog) { searchDialog.close(); }
     });
-
-    // Clear state when dialog closes (covers Escape and backdrop click).
-    searchDialog.addEventListener('close', clearSearch);
 
     searchInput.addEventListener('input', debouncedSearch);
   }
