@@ -99,7 +99,7 @@ dissociates itself from such contents.
 ## Copyright
 
 The contents of this website are protected by copyright law.\
-© 2026 Benjamin Cox and Oliver Schulz and contributors.
+© 2026 Jessica Cox and Oliver Schulz and contributors.
 
 Unless stated otherwise, the FlatPPL design document, including its text and
 source, is licensed under the
