@@ -65,6 +65,14 @@ if (missing.size > 0) {
   );
 }
 
+// Playground help uses the same canonical anchors as the reference links.
+const definitions = JSON.parse(fs.readFileSync(path.join(path.dirname(file), "definitions.json"), "utf8"));
+for (const [name, { signature, description, targetId }] of Object.entries(definitions)) {
+  if (!signature || !description || !ids.has(targetId)) {
+    errors.push(`Invalid definition for ${name} at #${targetId}`);
+  }
+}
+
 // --- no residual unrendered math (#1 — closes the prerender regex-drift gap) ---
 const residualMath = [
   ...html.matchAll(/class="[^"]*\bmath\s+(inline|display)\b[^"]*"/g),
