@@ -92,7 +92,7 @@ built-ins to FlatPPL is therefore a non-breaking change.
 
 ### <a id="sec:calling-convention"></a>Calling conventions
 
-Nullary calls (`f()`) are not allowed.
+Nullary calls (`f()`) are not allowed. All inputs of an ordinary callable are required.
 
 All ordinary callables — built-in or user defined value functions, constructors or
 transition kernels —  accept arguments in two or three forms (denoted here in the
@@ -102,14 +102,14 @@ canonical syntax):
   to inputs by name, the order of the arguments is not relevant.
 
 - **Auto-splatting** (of records, table columns and tuples): Callables that do not accept
-  a lone positional argument, having two or more required inputs or keyword-only inputs,
+  a lone positional argument, having two or more inputs or keyword-only inputs,
   support auto-splatting. If such a callable is called with a single positional argument
   that is a record or table, that argument is decomposed into keyword arguments (record
   field names and values or table column names and columns). Field or column names that
   do not match the callable's argument names are a static error. If such a callable has
   ordered inputs and is called with a single positional argument that is a tuple, that
-  tuple is decomposed into positional arguments. Tuples with fewer elements than the
-  callable's required inputs, or more than its inputs, are a static error.
+  tuple is decomposed into positional arguments. A tuple whose length differs
+  from the number of inputs is a static error.
 
   Auto-splatting is shallow.
 
