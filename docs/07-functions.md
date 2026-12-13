@@ -577,7 +577,7 @@ passes — ensuring the invariant is always validated.
 | `self_outer` | `x` | $\mathbf{x} \cdot \mathbf{x}^\dagger$ (outer product) | vectors |
 | `cross` | `a`, `b` | $\mathbf{a} \times \mathbf{b}$ (vector cross product) | real or complex vectors with `lengthof(a) == lengthof(b) == 3` |
 | `diagmat` | `x` | $\mathrm{diag}(x_1, \ldots, x_n)$ | vectors |
-| `diag` | `A`, `k` | extracts the $k$th diagonal of $\mathbf{A}$ as a vector ($k=0$ for the main diagonal, $k>0$ for super-diagonals, $k<0$ for sub-diagonals); when called as `diag(A)`, `k` defaults to `0` | matrices, integer |
+| `diag` | `A`, `k` | extracts the $k$th diagonal of $\mathbf{A}$ as a vector ($k=0$ for the main diagonal, $k>0$ for super-diagonals, $k<0$ for sub-diagonals) | matrices, integer |
 | `quadform` | `A`, `x` | $\mathbf{x}^\dagger \mathbf{A} \mathbf{x}$ | square `A`, vector `x` |
 
 Matrix multiplication and addition use the standard `*` and `+` operators.

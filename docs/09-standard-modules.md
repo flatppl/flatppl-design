@@ -740,7 +740,7 @@ Returns `record(values = val_vec, vectors = vec_mat)` where `val_vec` is a vecto
 
 <a id="kron"></a>**`kron(A, B)`** — computes the Kronecker tensor product $\mathbf{A} \otimes \mathbf{B} = \begin{bmatrix} A_{1,1} \mathbf{B} & \cdots & A_{1,n} \mathbf{B}\\ \vdots & \ddots & \vdots \\ A_{m,1} \mathbf{B} & \cdots & A_{m,n} \mathbf{B}\end{bmatrix}$ of the $m \times n$ matrix `A` and the $p \times q$ matrix `B`, returning a $pm \times qn$ matrix.
 
-<a id="solve-triangular"></a>**`solve_triangular(A, b, lower = true, unit_diagonal = false)`** —
+<a id="solve-triangular"></a>**`solve_triangular(A, b, lower, unit_diagonal)`** —
 solves $\mathbf{T}\mathbf{x}=\mathbf{b}$ for real or complex square `A`.
 The fixed boolean `lower` selects the lower or upper triangle of `A`.
 When true, the fixed boolean `unit_diagonal` replaces its stored diagonal by ones.
@@ -789,12 +789,12 @@ A $0\times0$ input gives an empty vector and a $0\times0$ matrix.
 
 $$s_i>\max(\mathrm{atol},\mathrm{rtol}\,s_{\max}).$$
 
-Tolerances must be finite and non-negative, except that default `rtol = -1`
-selects $\max(m,n)\epsilon$. The default is `atol = 0`.
+Tolerances must be finite and non-negative, except that `rtol = -1`
+selects $\max(m,n)\epsilon$.
 Here $\epsilon$ is defined under [`eigh`](#eigh), without prescribing a floating-point width.
 An empty spectrum retains no values.
 
-<a id="pinv"></a>**`pinv(A, rtol = -1, atol = 0)`** — returns
+<a id="pinv"></a>**`pinv(A, rtol, atol)`** — returns
 $\mathbf{V}\operatorname{diag}(s_i^+)\mathbf{U}^{\dagger}$, where $s_i^+=1/s_i$
 for [retained singular values](#singular-value-cutoff) and zero otherwise.
 This is the Moore–Penrose pseudoinverse after discarded singular values are zeroed.
@@ -805,14 +805,14 @@ $s_{\max}/s_{\min}$ of a finite real or complex matrix, without truncating compu
 singular values. A zero minimum gives $+\infty$, including for an all-zero matrix.
 An empty spectrum is an error.
 
-<a id="lstsq"></a>**`lstsq(A, b, rtol = -1, atol = 0)`** — returns
+<a id="lstsq"></a>**`lstsq(A, b, rtol, atol)`** — returns
 `pinv(A, rtol, atol) * b` for an $m\times n$ matrix `A` and a finite
 real or complex vector or matrix `b` with $m$ rows.
 It minimizes the Euclidean norm among least squares solutions after singular-value
 truncation, columnwise for matrices. The result has $n$ rows and preserves the
 vector or matrix form of `b`. An empty spectrum gives a zero result.
 
-<a id="rank"></a>**`rank(A, rtol = -1, atol = 0)`** — returns the number
+<a id="rank"></a>**`rank(A, rtol, atol)`** — returns the number
 of retained singular values, or zero for an empty singular spectrum.
 
 ### Module `special-functions`
@@ -992,7 +992,7 @@ or an error (`"error"`). Other strings are errors.
 |---|---|---|---|
 | [`interp_linear`](#interp-linear) | `x`, `knots`, `values`, `extrapolation` | Piecewise linear interpolation | real, real vectors, string |
 
-<a id="interp-linear"></a>**`interp_linear(x, knots, values, extrapolation = "constant")`** —
+<a id="interp-linear"></a>**`interp_linear(x, knots, values, extrapolation)`** —
 joins successive knot values with straight lines.
 
 ##### Example usage
@@ -1012,7 +1012,7 @@ reading = calibrate.([5, 15, 25])  # [6, 15, 21]
 |---|---|---|---|
 | [`interp_cubic`](#interp-cubic) | `x`, `knots`, `values`, `extrapolation` | Natural cubic interpolation | real, real vectors, string |
 
-<a id="interp-cubic"></a>**`interp_cubic(x, knots, values, extrapolation = "constant")`** —
+<a id="interp-cubic"></a>**`interp_cubic(x, knots, values, extrapolation)`** —
 fits a $C^2$ piecewise cubic through the knot values, with zero second derivatives
 at the endpoints of the knot range.
 
@@ -1021,7 +1021,7 @@ at the endpoints of the knot range.
 The cubic interpolant estimates a smooth signal between three measurements.
 
 ```flatppl
-signal(x) = spl.interp_cubic(x, [0, 1, 2], [0, 1, 0])
+signal(x) = spl.interp_cubic(x, [0, 1, 2], [0, 1, 0], "constant")
 estimate = signal.([0.5, 1., 1.5])  # [0.6875, 1, 0.6875]
 ```
 
@@ -1033,7 +1033,7 @@ estimate = signal.([0.5, 1., 1.5])  # [0.6875, 1, 0.6875]
 |---|---|---|---|
 | [`interp_pchip`](#interp-pchip) | `x`, `knots`, `values`, `extrapolation` | Shape-preserving cubic Hermite interpolation | real, real vectors, string |
 
-<a id="interp-pchip"></a>**`interp_pchip(x, knots, values, extrapolation = "constant")`** —
+<a id="interp-pchip"></a>**`interp_pchip(x, knots, values, extrapolation)`** —
 fits a [PCHIP](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html)
 $C^1$ cubic Hermite spline through the knot values on the knot range.
 Write $h_i=t_{i+1}-t_i$ and $d_i=(y_{i+1}-y_i)/h_i$. The interior slope is zero
@@ -1048,7 +1048,7 @@ Otherwise use $3d$ if $d$ and $d'$ differ in sign and $|m|>3|d|$.
 For a calibration curve that levels off, PCHIP preserves the plateau.
 
 ```flatppl
-calibrate(x) = spl.interp_pchip(x, [0, 1, 2], [0, 1, 1])
+calibrate(x) = spl.interp_pchip(x, [0, 1, 2], [0, 1, 1], "constant")
 reading = calibrate.([0.5, 1.5, 3])  # [0.6875, 1, 1]
 ```
 
@@ -1076,7 +1076,7 @@ $$B_{i,p}(x)=\frac{x-t_i}{t_{i+p}-t_i}B_{i,p-1}(x)
 Zero-denominator terms are zero. The basis is zero outside the active interval.
 At interior knots take right limits, and at the right endpoint take the left limit.
 
-<a id="bspline-derivative"></a>**`bspline_derivative(x, knots, degree, order = 1)`** —
+<a id="bspline-derivative"></a>**`bspline_derivative(x, knots, degree, order)`** —
 returns piecewise derivatives of order $r$ with the same knot limits, or zeros
 if $r>p$.
 
@@ -1084,7 +1084,7 @@ if $r>p$.
 integrates each basis function over finite real bounds, clipped to the active
 interval. Reversing the bounds negates the result. Equal bounds give zero.
 
-<a id="bspline-penalty"></a>**`bspline_penalty(knots, degree, order = 2)`** —
+<a id="bspline-penalty"></a>**`bspline_penalty(knots, degree, order)`** —
 returns the symmetric positive semidefinite $n\times n$ matrix
 $P_{ij}=\int_{t_{p+1}}^{t_{n+1}} B_{i,p}^{(r)}B_{j,p}^{(r)}\,dx$.
 For $r=0$, this is the basis mass matrix. Both orders are fixed non-negative
@@ -1102,9 +1102,9 @@ knots = [0, 0, 0, 1, 2, 2, 2]
 coef = [0., 0., 1., 1.]  # Example fit coefficients
 curve(x) = sum(coef .* spl.bspline_basis(x, knots, 2))
 mu = curve.([0.5, 1., 1.5])  # [0.125, 0.5, 0.875]
-slope = sum(coef .* spl.bspline_derivative(0.5, knots, 2))  # 0.5
+slope = sum(coef .* spl.bspline_derivative(0.5, knots, 2, 1))  # 0.5
 area = sum(coef .* spl.bspline_integral(0, 2, knots, 2))  # 1
-roughness = sum(coef .* (spl.bspline_penalty(knots, 2) * coef))  # 2
+roughness = sum(coef .* (spl.bspline_penalty(knots, 2, 2) * coef))  # 2
 ```
 
 #### Thin-plate splines
