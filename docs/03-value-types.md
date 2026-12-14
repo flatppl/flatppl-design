@@ -242,6 +242,14 @@ the set of $3 \times 3$ real matrices. When `S` is a record set, the power is
 the set of tables with those columns: `cartpow(cartprod(a = reals, b = posreals), n)`
 is the set of `n`-row tables.
 
+**Finite sequences.** `sequences(S)`<a id="sequences"></a> denotes the set of all finite
+vectors with elements in `S`, the empty vector included; `cartpow(S, n)` is a subset of
+it for every `n`. When `S` is a record set, `sequences(S)` is the set of tables with
+those columns and any number of rows. It is the variate space of
+[`PoissonProcess`](06-measure-algebra.md#poissonprocess) for points in `S`, and it
+describes data of a length not known in advance
+([`load_data`](07-functions.md#load_data)).
+
 **Standard simplex.** `stdsimplex(n)`<a id="stdsimplex"></a> denotes the standard $(n{-}1)$-dimensional probability
 simplex $\Delta_{n-1} = \{x \in \mathbb{R}^n : x_i \geq 0,\; \sum_i x_i = 1\}$.
 `Lebesgue(support = stdsimplex(n))` is the $(n{-}1)$-dimensional coordinate Lebesgue

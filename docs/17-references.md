@@ -18,6 +18,12 @@ Cover, T. M., Thomas, J. A. (2006). *Elements of Information Theory*, 2nd ed. Wi
 <a id="densityinterface"></a>
 DensityInterface.jl. <https://github.com/JuliaMath/DensityInterface.jl>
 
+<a id="fette2011"></a>
+Fette, I., Melnikov, A. (2011). The WebSocket Protocol. RFC 6455. <https://www.rfc-editor.org/rfc/rfc6455>
+
+<a id="flatbuffers"></a>
+FlatBuffers. <https://flatbuffers.dev/>
+
 <a id="giry1982"></a>
 Giry, M. (1982). A categorical approach to probability theory. In *Categorical Aspects of Topology and Analysis*, LNM 915:68–85. <https://ncatlab.org/nlab/show/Giry+monad>
 

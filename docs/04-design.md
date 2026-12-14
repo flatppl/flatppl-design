@@ -43,8 +43,9 @@ and kernels.
 form the interface of a FlatPPL module. They must match the regular expression
 `^[A-Za-z][A-Za-z0-9_]*$`.
 
-A binding whose value is a module reference (from `load_module` or `standard_module`,
-see [Module composition](#sec:modules)) is never part of the public interface,
+A binding whose value is a module reference (from `load_module`, `standard_module`
+or `remote_module`, see [Module composition](#sec:modules)) is never part of the
+public interface,
 whatever its name: it names a namespace for member lookups, not a value another
 module can import.
 
@@ -153,6 +154,13 @@ of which may or may not be significant. The total number of inputs is never zero
 - `load_module`: One distinguished input plus optional variadic named inputs with
   no significant order.
 - `standard_module`: Two distinguished inputs.
+- `remote_module`: Two distinguished inputs plus optional variadic named inputs with
+  no significant order.
+- `opaque_function`: Two distinguished inputs.
+- `opaque_measure`: Two distinguished inputs plus the optional named input `reference`.
+- `opaque_kernel`: Three distinguished inputs plus the optional named input `reference`.
+- `opaque_likelihood`: One distinguished input plus the optional named input
+  `observations`.
 - `weighted`, `logweighted`: Two distinguished inputs.
 - `aggregate`, `metricsum`: Three distinguished inputs.
 - `markovchain`, `kscan`: Three distinguished inputs.
@@ -1269,10 +1277,301 @@ loads `main.flatppl` from the archive root. If there is no root
 directory containing a `main.flatppl`, it is loaded from there. A missing
 `main.flatppl` is an error.
 
-Within a bundle (directory or ZIP), file paths in `load_module` and `load_data`
-must be relative and, after resolving symbolic links, remain within the canonical
-bundle root. ZIP entries with absolute names or `..` segments are rejected before
-extraction or resolution.
+Within a bundle (directory or ZIP), file paths in `load_module`, `load_data` and
+the `structure` of `remote_module` must be relative and, after resolving symbolic
+links, remain within the canonical bundle root. ZIP entries with absolute names
+or `..` segments are rejected before extraction or resolution.
+
+### <a id="sec:remote-modules"></a>Remote modules
+
+A **remote module** is a module whose objects are provided by a **service**: a
+program that evaluates them on request, on the same host or elsewhere. The
+service may be a FlatPPL engine, or a wrapper around a simulator, a fitted
+model or a native likelihood that has no FlatPPL body. A model loads a remote
+module, composes its objects with local ones, and evaluates the result through
+[remote queries](#sec:remote-queries).
+
+**Note:** Remote modules are preliminary and subject to change. They are not
+part of FlatPPL semantic versioning yet. The binary FlatPIR encoding of
+structure artifacts and the protocol between engines and services are to be
+specified in further sections; this section defines the language constructs
+and the rules for engines and services that follow from them.
+
+**`remote_module(service, structure, substitutions...)`** loads a remote module
+and returns a module reference.
+
+- `service` is a string literal: a **service name** matching
+  `^[A-Za-z][A-Za-z0-9_-]*$`, which host configuration maps to a service
+  binding, or a **service URL** with scheme `wss`, `ws` or `tcp` (see
+  [services and approvals](#sec:services)). Any other value is a static error.
+- `structure` is the source of the module's
+  [structure artifact](#sec:structure-artifacts): a file path or URL, resolved
+  with the rules of `load_module` (path resolution, bundles,
+  [remote file caching](#sec:url-cache)), or the set `anything` (see
+  [discovery](#sec:remote-discovery)).
+- `substitutions` are keyword arguments binding the `external` inputs of the
+  structure module to fixed values of the loading module, as in load-time
+  substitution. Every `external` input of the structure module must be
+  substituted.
+
+Loading, analysing and compiling a model never contacts a service. The
+structure artifact alone determines the module's interface; a service is
+contacted only when a remote query is registered or evaluated.
+
+The module reference follows the rules of [module composition](#sec:modules);
+two `remote_module` calls with the same service, structure and substitutions
+denote the same module. All bindings of a remote module have fixed phase.
+
+#### <a id="sec:structure-modules"></a>Structure modules
+
+A **structure module** describes the objects a service provides. It is a
+FlatPPL module with these restrictions:
+
+- Every binding has fixed phase. `elementof`, `draw`, `load_module`,
+  `load_data` and `remote_module` do not occur, and `inputs` and `outputs` are
+  not bound.
+- The objects the service evaluates are declared with the
+  [opaque declarations](#sec:opaque-declarations) below, each as the direct
+  right-hand side of a public binding. Opaque declarations occur in structure
+  modules only; in any other module they are a static error.
+- The arguments of an opaque declaration are fixed-phase expressions that do
+  not depend on an opaque object.
+
+A structure module may contain `external` inputs (substituted at
+`remote_module`, for example to set a dimension), fixed computation over the
+declared objects and built-ins (a prior predictive `kchain(prior, forward)`
+published next to the kernel `forward`), [presets](03-value-types.md#presets),
+[doc-comments](#sec:documentation), `flatppl_compat` and `standard_module`
+imports.
+
+A structure module is authored as FlatPPL and published as a structure
+artifact. A service that is a FlatPPL engine may derive the structure of a
+model it hosts from the model's public bindings: functions, kernels, measures
+and likelihoods become opaque declarations with the inferred interface, mass
+class and reference measure, while data loaded by the model stays with the
+service and is reached through the likelihoods bound to it.
+
+#### <a id="sec:opaque-declarations"></a>Opaque declarations
+
+An **opaque object** has a declared interface and no FlatPPL body. Four special
+operations declare opaque objects; each takes its distinguished inputs
+positionally, followed by the optional named input stated:
+
+| Declaration | Object |
+|---|---|
+| `opaque_function(domain, codomain)` | a function from `domain` to `codomain` |
+| `opaque_measure(support, mass)`, optionally `reference = R` | a closed measure with variates in `support` |
+| `opaque_kernel(domain, support, mass)`, optionally `reference = R` | a transition kernel from `domain` to measures with variates in `support` |
+| `opaque_likelihood(domain)`, optionally `observations = S` | a likelihood object over the parameters in `domain` |
+
+`domain` is a record set `cartprod(name1 = S1, name2 = S2, ...)`. Its fields
+are the inputs of the callable, in order, each field's set the input's domain;
+the callable has ordered inputs under the
+[calling conventions](#sec:calling-convention).
+`codomain` and `support` are sets that determine the shape of results and
+variates as the `valueset` of [`load_data`](07-functions.md#load_data)
+determines the shape of loaded data; `anything` is not admitted.
+
+`mass` is one of the string literals `"normalized"`, `"finite"`,
+`"locallyfinite"`, `"null"` and `"unknown"`, naming the
+[total-mass class](11-flatpir.md#total-mass-classes) of the measure,
+respectively of every measure the kernel generates, uniformly over `domain`.
+The service guarantees the declared class.
+
+`reference` is optional: `Lebesgue(support = S)`, `Counting(support = S)` or a
+product of these over the components of the variate space
+([reference measure for product measures](06-measure-algebra.md#measure-theoretic-foundations)),
+with fixed-phase arguments that do not depend on the kernel's inputs.
+Declaring it asserts that the measure, respectively every measure the kernel
+generates, is absolutely continuous with respect to it; a density the service
+evaluates is the density of that measure with respect to `reference`. Without
+`reference`, the object has no density: `densityof` or `logdensityof` of it,
+or of a composed measure whose density reduces to it, is a static error.
+
+`observations`, optional for `opaque_likelihood`, is the set of the observed
+data the likelihood is bound to and gives the likelihood's observation type in
+FlatPIR ([`%obstype`](11-flatpir.md#type-categories)); a likelihood that does
+not disclose its observations omits it. `logdensityof(L, theta)` of an opaque
+likelihood takes the parameter point `theta` as a record with one field per
+field of `domain`, as for any [likelihood object](06-measure-algebra.md#likelihoodof).
+
+Opaque objects take part in the measure algebra through their declared
+properties: the [measure-algebra operations](06-measure-algebra.md#sec:measure-algebra)
+apply with their definitions, and structural reductions terminate at the
+opaque object
+([density of composed measures](06-measure-algebra.md#density-of-composed-measures)).
+An opaque object hides its implementation, not the information it
+computes with: a party permitted to evaluate an opaque likelihood learns about
+the data behind it from its values.
+
+#### <a id="sec:structure-artifacts"></a>Structure artifacts
+
+A **structure artifact** is the structure module in binary FlatPIR
+([intermediate representation](11-flatpir.md#intermediate-representation)),
+without `%meta` annotations and with `%doc` forms retained, serialized as a
+standalone file with the extension `.flatpirb`. The service publishes it, and
+the same bytes, served by the service or stored next to a model, are what
+`remote_module` loads; a textual rendering of the artifact, as FlatPIR
+S-expressions or as FlatPPL, is for reading and is not a source for
+`remote_module`.
+
+**Structure hash.** The SHA-256 digest of the artifact's bytes, exactly as
+served, identifies the structure. The engine sends the digest of the artifact
+it holds with every registration of a remote query; the service compares it
+with the digest of the artifact it serves and refuses a registration that names
+another structure. A mismatch is a static error: the engine neither fetches nor
+substitutes another structure within the same evaluation. The digest identifies
+the published structure, not the service's implementation: a change of an
+implementation, of model parameters or of the data behind a likelihood that
+leaves the declarations unchanged is invisible to it, and a change of
+documentation changes it.
+
+**Validation.** After decoding an artifact, the engine verifies that it is one
+well-formed FlatPIR module without `%meta` annotations, that every binding,
+public or private, satisfies the structure-module rules, and that the
+substitutions supplied by `remote_module` fit the declared `external` inputs. A
+failure is a static error. The engine infers the declared interfaces itself,
+without contacting the service, and evaluates fixed bindings during validation
+only as far as the sets and shapes of the interfaces require.
+
+#### <a id="sec:services"></a>Services and approvals
+
+A model never selects a command or a credential: it names a service, by name or
+by URL. A **service name** is resolved by host configuration to a **service
+binding**: a program started by the engine and spoken to over its standard
+streams, a local socket, or an endpoint URL. A **service URL** names an
+endpoint directly: `wss://host[:port]/path` for a
+[WebSocket](17-references.md#fette2011) over TLS, `ws://` for a WebSocket
+without TLS, and `tcp://host:port` for a direct TCP connection. A service URL
+carries no userinfo; one that does is a static error. Which of these a service
+offers, and how a connection is authenticated, is part of the protocol; the
+rules below govern when an engine may connect at all.
+
+**Approval.** Before connecting to a service binding for the first time,
+interactive tooling obtains the user's approval and records it as a marker
+`services/<kk>/<key>` in the [cache directory](#sec:url-cache), where `key` is
+the SHA-256 of the **resolved binding**: for a URL its scheme, host, port and
+path; for a program its executable path and arguments; for a socket its path;
+for a configured TCP endpoint its host, port and trusted-network mark (below).
+A service name itself is never approved: a change of a name's binding requires
+a new approval, and an approved binding may be used by every model the user
+runs. Configuration in or below a model's source tree may bind a name to an
+endpoint URL or a local socket, subject to the same approval; bindings that
+start a program come from configuration elsewhere. The approval text names the
+module (file or URL) that requested the connection and states that the
+registered part of the model, including constants derived from loaded data,
+and every per-call input will be sent to the binding. Non-interactive tooling
+connects to approved bindings only, or to all services if the environment
+variable `FLATPPL_TRUST_SERVICES` is set; `FLATPPL_TRUST` does not authorize a
+connection.
+
+**Channel protection.** A connection that leaves the local host, to any peer
+other than a loopback address or a local socket, requires a protected channel:
+`wss`, or a tunnel that terminates on the local host, so a `ws` URL addresses
+the local host only. The exceptions are a `tcp` URL to a remote host and a
+binding the user has marked **trusted-network** in host configuration; they
+connect without channel protection after an approval whose text states so, or
+under `FLATPPL_TRUST_SERVICES`. On an unprotected connection, nothing protects the
+integrity or confidentiality of the structure hash, the registered module, the
+inputs or the results against a party on the network. A service itself need
+not implement channel protection; a TLS-terminating proxy in front of it, or
+SSH port forwarding, provides it.
+
+#### <a id="sec:remote-discovery"></a>Discovery
+
+`remote_module(service, anything)` is well-formed and results in a static error
+if an engine tries to use the module. It is a placeholder for tooling that
+fetches the structure artifact from the service, stores it under a file name
+of the tooling's choosing, and replaces `anything` with that path, as
+`load_data(source, anything)` is for data. Engines do not do this as an
+automatic step, and the approval rules above apply to the fetch.
+
+#### <a id="sec:remote-queries"></a>Remote queries
+
+A **remote query** is a module with a
+[determinization signature](13-determinization.md#sec:determinization-signature)
+whose outputs depend on objects of a remote module. The engine determinizes it,
+registers the part that depends on the remote module with the service as
+binary FlatPIR, together with the structure hash and the substitutions, and
+evaluates it by sending input values and receiving output values. Which
+operations a service evaluates, and whether it accepts a given module at all,
+is a property of the service, advertised as a
+[profile](12-profiles.md#sec:profile-specs); an operation on an opaque object
+that the service does not support is reported when the query is registered.
+Fixed bindings of the registered part that depend on opaque objects are
+evaluated by the service.
+
+- **Only values cross the connection.** Inputs are the values of `elementof`
+  leaves and promoted fixed bindings, RNG states included; outputs are values.
+  Functions, kernels, measures and likelihoods are referenced by name within
+  the registered module and never transferred as runtime values, in either
+  direction.
+- **The registered module names the service's own structure only.** It
+  contains no `load_module`, `load_data` or `remote_module`, whatever the
+  service's profile admits, and reaches the structure through the registration
+  itself.
+- **The engine owns its inference.** The engine infers the input and output
+  contract of the registered module itself and compares it with the contract
+  the service reports; incompatible contracts or differing wire encodings are a
+  static error, while different sound inferred
+  [annotations](11-flatpir.md#flatpir-meta-annotations) are not by themselves
+  incompatible. Received values are checked against their declared shapes and
+  sets before use.
+
+How an engine splits a query between local evaluation and one or more services
+is not specified. A split preserves the semantics of the whole module: shared
+draws remain shared and RNG states are threaded as written
+([random value generation](07-functions.md#sec:random)).
+
+#### Example
+
+A detector group publishes the structure below, authored as `detector.flatppl`
+and published as `detector.flatpirb`, for a service that wraps a simulation
+and holds a recorded run:
+
+```flatppl
+%%%
+# Detector response
+
+Forward simulation and the likelihood of the recorded run.
+%%%
+flatppl_compat = "0.1"
+
+n = external(posintegers)   # number of spectrum bins
+
+% Spectrum of `n` bin counts for a parameter point.
+forward = opaque_kernel(cartprod(theta1 = reals, theta2 = posreals), cartpow(nonnegintegers, n), "normalized")
+
+% Likelihood of the recorded run; the data stay with the service.
+L = opaque_likelihood(cartprod(theta1 = reals, theta2 = posreals), observations = cartpow(nonnegintegers, n))
+
+theta_init = record(theta1 = 0.0, theta2 = 1.0)
+```
+
+A model combines the remote objects with a local prior and queries a sample of
+the forward simulation and the posterior density:
+
+```flatppl
+det = remote_module("detector", "detector.flatpirb", n = 64)
+
+theta1 = elementof(reals)
+theta2 = elementof(posreals)
+prior = joint(theta1 = Normal(0.0, 1.0), theta2 = LogNormal(0.0, 1.0))
+posterior = bayesupdate(det.L, prior)
+
+seed = external(nonnegintegers)
+synthetic, _ = rand(det.forward(theta1 = 0.3, theta2 = 1.2), rnginit(seed))
+
+inputs = (theta1, theta2, seed)
+outputs = (logdensityof(posterior, record(theta1 = theta1, theta2 = theta2)), synthetic)
+```
+
+From the structure artifact and the substitution `n = 64`, the engine infers
+that `synthetic` is a vector of 64 non-negative integers and `posterior` a
+measure over records with fields `theta1` and `theta2`. The service evaluates
+the likelihood against its data, and the simulation with an RNG state it
+derives from `seed`. The recorded run never leaves the service, though the
+values of `det.L` carry information about it.
 
 ### FlatPPL version compatibility
 
@@ -1357,7 +1656,8 @@ annotations and do not carry user-written surface comments.)
 
 ### <a id="sec:url-cache"></a>Remote file caching
 
-A `load_module(url)` or [`load_data(url)`](07-functions.md#load_data) `source`
+A `load_module(url)` or [`load_data(url)`](07-functions.md#load_data) `source`,
+or the `structure` of [`remote_module`](#sec:remote-modules),
 may be an `http`/`https` URL rather than a local path. Only `file`, `http` and
 `https` URL schemes are allowed; any other scheme is a static error.
 A `file://` URL denotes a local path and is not cached. FlatPPL is meant to be
@@ -1398,6 +1698,9 @@ If not set, the following default is used:
 - `trust/<kk>/<key>` is a per-URL trust marker — its presence means the URL is
   trusted — keyed by the same `<kk>`/`<key>` as the object. A redirect
   destination has its own marker, keyed by that destination's hash.
+- `services/<kk>/<key>` is a per-binding service approval marker (see
+  [services and approvals](#sec:services)), keyed by the SHA-256 of the resolved
+  service binding.
 - `tmp/` holds temporary files during downloads, must be on the same
   filesystem as `objects/` to achieve atomic renames.
 
@@ -1431,7 +1734,8 @@ file under the objects directory. The `_meta.json` file is written the same
 way and renamed into place before its content object, so a present `<key>.<ext>`
 always has its metadata. Trust markers are created with an exclusive
 `O_CREAT | O_EXCL` open. The whole cache is lock-free and `<flatppl-cachedir>`
-should be located on a file system that supports atomic renaming.
+should be located on a file system that supports atomic renaming. Trust and
+approval markers are honoured only in a directory that no other user can write.
 
 **Environment variables.**
 
@@ -1440,3 +1744,4 @@ should be located on a file system that supports atomic renaming.
 | `FLATPPL_CACHEDIR` | Override the cache directory; used verbatim. |
 | `FLATPPL_CACHE_OFFLINE` | Never fetch — a cache miss is an error. |
 | `FLATPPL_TRUST` | Trust all URLs implicitly (no prompt; no trust markers created). |
+| `FLATPPL_TRUST_SERVICES` | Connect to all services implicitly (no prompt; no approval markers created). |

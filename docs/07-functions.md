@@ -102,13 +102,15 @@ producing n+2 edge points and n+1 bins (n-1 finite bins plus 2 overflow bins).
 | [`load_data`](#load_data) | `source, valueset` | load a single value (scalar, array, record, or table) from a file/URL | string, valueset |
 
 <a id="load_data"></a>**`load_data(source, valueset)`** — reads a single value of set
-`valueset` from an external source. `valueset` fully determines the result's shape.
+`valueset` from an external source. `valueset` determines the result's shape; for
+[`sequences(S)`](03-value-types.md#sequences) the length comes from the data.
 
   - `source`: a file path or URL. File path resolution follows the same rules as with
     `load_module`, and `http`/`https` URL sources are fetched and
     [cached](04-design.md#sec:url-cache).
   - `valueset`: the set the loaded value belongs to. A scalar set yields a scalar,
-    `cartpow` an array, `cartprod` a record, and a power of a record set a table
+    `cartpow` an array, `cartprod` a record, a power of a record set a table, and
+    `sequences` a vector or table of the data's length
     (see [sets](03-value-types.md#sets)).
 
   ```flatppl
@@ -836,7 +838,10 @@ generate the same RNG state from the same seed, and the same pseudo-random resul
 for a given RNG state and probability measure. Engines may choose which RNG algorithm(s)
 to use on a given (possibly heterogeneous) hardware platform, and must propagate
 RNG states through `rand` calls accordingly, including RNG state splitting during
-fan-out operations like broadcasting. RNG state is opaque to the user.
+fan-out operations like broadcasting. RNG state is opaque to the user. An RNG state
+belongs to the engine that produced it: a `rand` call evaluated by one engine,
+locally or by a [service](04-design.md#sec:remote-queries), consumes and returns
+states of that engine only.
 
 `rnginit`, `rand`, and `rngstate` are normal functions; value phases propagate as
 usual. If their inputs have fixed phase, their outputs have fixed phase as well.
@@ -878,7 +883,10 @@ used by user code, as binary RNG state representations are engine-dependent.
   `bytes` must be a non-empty vector of integers in $\{0, \ldots, 255\}$. In addition to
   a binary serialization of the RNG state, engines should encode information in
   `bytes` that allows them to reject incompatible RNG states (e.g., from a different
-  engine, RNG algorithm, or RNG state encoding method).
+  engine, RNG algorithm, or RNG state encoding method). This information is a
+  compatibility aid, not an authentication: `bytes` is untrusted input, and an engine
+  must reject any byte vector it cannot fully validate and must not decode `bytes`
+  with a general object-serialization mechanism.
 
 ### <a id="sec:measure-eval-prims"></a>Measure kernel evaluation primitives
 
@@ -940,6 +948,13 @@ apply, normatively:
 
 - Otherwise the canonical transport is specified with the individual
   measure (see [built-in distributions](08-distributions.md#sec:distributions)).
+
+**Opaque objects.** `builtin_logdensityof` and `builtin_sample` apply to an
+[opaque kernel](04-design.md#sec:opaque-declarations) as to a built-in kernel, with
+the kernel referenced by name; the service that provides the kernel evaluates
+them. For an opaque measure `M` and an opaque likelihood `L`, the queries
+`logdensityof(M, x)`, `rand(M, rstate)` and `logdensityof(L, theta)` are themselves
+the terminal forms. The transport functions are not defined for opaque kernels.
 
 **Engine requirements.** An engine must implement `builtin_logdensityof`
 and `builtin_sample` for every built-in measure kernel it supports. The
