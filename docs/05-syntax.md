@@ -172,7 +172,9 @@ v[!]             # → get(v, only)
 `elementof(S)`, `valueset(x)`, `draw(M)`, `lawof(x)`, `functionof(...)`, `kernelof(...)`, and `fn(...)` are
 special operations with their own syntax rules — they are not ordinary function calls.
 Their semantics are defined in [language design](04-design.md#sec:design).
-`load_module(...)` is documented in [multi-file models](04-design.md#sec:modules).
+`load_module(...)` is documented in [multi-file models](04-design.md#sec:modules),
+`remote_module(...)` and the opaque declarations `opaque_function`, `opaque_measure`,
+`opaque_kernel` and `opaque_likelihood` in [remote modules](04-design.md#sec:remote-modules).
 
 ### <a id="broadcasting-syntax"></a>Broadcasting syntax
 
@@ -433,11 +435,13 @@ rate = mu_sig * signal_yield +      # trailing operator continues the line
 
 **Note on `MixedArgs`.** Syntactically, any `Call` may use `MixedArgs` (one or more
 leading positional expressions followed by one or more keyword arguments). Semantically,
-only the special operations `functionof`, `kernelof`, `broadcast`, `ksuperpose`, and
-`load_module` accept this shape; other callables must use `PositionalArgs` or
-`KeywordArgs` only. Among these, `functionof`, `kernelof`, and `load_module` take
-exactly one leading positional argument; `broadcast` and `ksuperpose` also accept
-positional arguments of the callable before the keyword arguments.
+only the special operations `functionof`, `kernelof`, `broadcast`, `ksuperpose`,
+`load_module`, `remote_module`, `opaque_measure`, `opaque_kernel` and
+`opaque_likelihood` accept this shape; other callables must use `PositionalArgs` or
+`KeywordArgs` only. Among these, `functionof`, `kernelof`, `load_module` and
+`opaque_likelihood` take exactly one leading positional argument, `remote_module` and
+`opaque_measure` two, and `opaque_kernel` three; `broadcast` and `ksuperpose` also
+accept positional arguments of the callable before the keyword arguments.
 `functionof` and `kernelof` also accept `PositionalArgs` of two or more entries,
 where every entry after the first is a bare `Name` naming a module binding or a
 placeholder (see [reification boundaries](04-design.md#sec:functionof)).

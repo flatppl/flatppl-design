@@ -36,7 +36,9 @@ The classical Giry monad ([Giry, 1982](17-references.md#giry1982)) operates on p
 reference measure implied by the constituent distribution types: Lebesgue for continuous
 variates, counting measure for discrete variates. When a kernel $\kappa(\theta)$ is
 parameterized by $\theta$, the family is assumed dominated by a single
-$\theta$-independent reference measure.
+$\theta$-independent reference measure. For an
+[opaque measure or kernel](04-design.md#sec:opaque-declarations) it is the reference
+measure its declaration names.
 
 **Singular laws.** A law has no density with respect to a reference measure
 unless it is absolutely continuous with respect to that measure. Deterministic
@@ -321,8 +323,9 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
 - **`PoissonProcess(intensity)`**<a id="poissonprocess"></a> — the (inhomogeneous)
   [Poisson point process](https://en.wikipedia.org/wiki/Poisson_point_process) with
   intensity `intensity`, a finite-mass measure or kernel over scalar or record-valued
-  points. Variates are arrays (scalar points) or tables (record-valued points), and
-  their order carries no meaning.
+  points. Variates are arrays (scalar points) or tables (record-valued points), members
+  of [`sequences`](03-value-types.md#sequences) of the point set, and their order
+  carries no meaning.
 
   For a closed intensity $\mu$ with reference measure $\rho$, total mass
   $\Lambda = \mathrm{totalmass}(\mu)$ and density
@@ -626,7 +629,8 @@ Density evaluation follows the cases above and the
 
 #### Density of composed measures
 
-The density of a composed measure is determined by the measure-algebra definitions above. For a point $x$ in the variate space, `logdensityof` reduces structurally to the densities of its operands, terminating at the per-kernel primitive `builtin_logdensityof`:
+The density of a composed measure is determined by the measure-algebra definitions above. For a point $x$ in the variate space, `logdensityof` reduces structurally to the densities of its operands, terminating at the per-kernel primitive `builtin_logdensityof` or at a
+[query on an opaque object](04-design.md#sec:opaque-queries):
 
 - `weighted` / `logweighted` (from $\mathrm{d}\nu = \text{weight}\cdot\mathrm{d}M$): $\log\mathrm{densityof}(\mathrm{weighted}(w, M), x) = \log w(x) + \log\mathrm{densityof}(M, x)$, and $\log\mathrm{densityof}(\mathrm{logweighted}(\ell,\allowbreak M), x) = \ell(x) + \log\mathrm{densityof}(M, x)$, where $w$ and $\ell$ are a constant or a function of the variate.
 - `superpose` (measure addition): $\log\mathrm{densityof}(\mathrm{superpose}(M_1,\allowbreak \dots, M_k), x) = \mathrm{logsumexp}_k\, \log\mathrm{densityof}(M_k, x)$.
@@ -883,7 +887,9 @@ For the large class of joint models whose factorization structure is explicit in
 DAG, `disintegrate` can be implemented via straightforward graph inspection. For
 models that involve internal marginalization, non-bijective changes of variables, or
 other transformations that destroy explicit factorization structure, the
-decomposition may be intractable and may not be supported.
+decomposition may be intractable and may not be supported. An
+[opaque measure](04-design.md#sec:opaque-declarations) exposes no factorization
+structure, so `disintegrate` cannot decompose it.
 
 #### Measure restriction
 

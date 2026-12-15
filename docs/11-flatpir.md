@@ -36,8 +36,11 @@ inference.
 
 The semantics of FlatPIR are identical to the semantics of FlatPPL, with the
 addition of metadata. They are independent of the canonical S-expression
-representation. Additional representations (e.g. binary) are expected for some use
-cases but are not yet specified.
+representation. A binary representation, serialized with
+[FlatBuffers](17-references.md#flatbuffers) under the filename extension `.flatpirb`,
+carries the [structure artifacts](04-design.md#sec:structure-artifacts) of remote
+modules and the modules registered with their services; its encoding is not yet
+specified.
 
 ### Naming convention
 
@@ -58,15 +61,15 @@ A FlatPIR file contains exactly one `(%module ...)` form with these elements:
   are the root set for rewriting passes; unlisted bindings may be elided during term-rewriting.
   Exactly one `(%public ...)` form appears per module: the interface is a single set of
   names (see [binding names](04-design.md#sec:binding-names)).
-  A `load_module` or `standard_module` alias never appears here (see
+  A `load_module`, `standard_module` or `remote_module` alias never appears here (see
   [public bindings](04-design.md#sec:binding-names)).
 - `(%bind <name> <expression> [(%doc <markup> <line>...)])` — pairs a name
   with an expression and an optional documentation form. The `(%doc ...)`
   sub-form, when present, is always last; see [Documentation](#documentation)
   below. A `(%meta …)` annotation, when present, wraps the RHS expression (see
   [Annotations](#flatpir-meta-annotations)).
-  Module loads are ordinary bindings whose right-hand side is a `(load_module ...)`
-  or `(standard_module ...)` call; engines must resolve such bindings before
+  Module loads are ordinary bindings whose right-hand side is a `(load_module ...)`,
+  `(standard_module ...)` or `(remote_module ...)` call; engines must resolve such bindings before
   resolving references that depend on them.
 
 Top-level declarations may appear in any order: bindings are resolved by reference,
@@ -190,7 +193,7 @@ independently.
 The **value-set slot** records a sound statically inferred set containing the
 node's possible values, written in the [§03 value-set
 vocabulary](03-value-types.md#sec:valuetypes) (set constants, `interval`, `stdsimplex`,
-`ordered`, `zerosum`, `cartpow`, `cartprod`); for a measure-valued node it is the measure's support. The set must be
+`ordered`, `zerosum`, `cartpow`, `cartprod`, `sequences`); for a measure-valued node it is the measure's support. The set must be
 a subset of the type's natural extent (e.g. `reals` for `(%scalar real)`),
 defaulting to that extent when nothing tighter is known. It is ideally tight, but
 the vocabulary is not intersection-closed, so there may be no unique tightest
@@ -198,7 +201,8 @@ set — any sound superset is valid. Non-value nodes — callables, likelihoods,
 module references — have no value set and carry `%unknown` (distinct from
 `%deferred`). A value-set expression's shape parameters (the `n` in
 `stdsimplex(n)` or `cartpow(S, n)`) must agree with the node's structural shape,
-using `%dynamic` for a load- or runtime-fixed dimension as `%array` does.
+using `%dynamic` for a load- or runtime-fixed dimension as `%array` does;
+`sequences(S)` has `%dynamic` length.
 Producers include distribution supports (the §08 Domain/Support column),
 `elementof`/`truncate` set arguments, and normalization functions
 (`softmax(v)` lies in `stdsimplex(n)`); consumers include the
@@ -273,9 +277,13 @@ all metadata — while authored membership stays structural.
   (`%normalized` ⇔ a Markov kernel).
 - `(%function (%inputs <name> ...))` — user-defined functions.
 - `(%likelihood (%inputs <name> ...) (%obstype <type>))` — likelihood objects.
-  `<type>` is the type of the observed data.
-- `%module` — a module reference, produced only by `load_module` or
-  `standard_module`. A `%module`-typed binding's name serves as the `<alias>` in
+  `<type>` is the type of the observed data. The `%obstype` element is omitted for an
+  [opaque likelihood](04-design.md#sec:opaque-declarations) declared without
+  `observations`, and for a likelihood composed from one.
+- `%rngstate` — RNG states, the members of [`rngstates`](03-value-types.md#sets).
+- `%module` — a module reference, produced only by `load_module`,
+  `standard_module` or `remote_module`, or supplied by the registration of a
+  [remote query](04-design.md#sec:remote-queries). A `%module`-typed binding's name serves as the `<alias>` in
   `(%ref <alias> <name>)` lookups of the module's public bindings. Not a value: cannot be
   passed as a function argument or stored in containers.
 
@@ -329,8 +337,8 @@ positional argument:
 - `record`, `table`, `cartprod`, `joint`, `jointchain` take variadic kwargs that label
   components of the output. FlatPIR uses `(%field ...)` entries (see [below](#structural-named-entries)).
   The surface record literal `(a = x, ...)` lowers to the same `record` form.
-- `load_module` takes optional substitution kwargs for load-time binding of the
-  loaded module's free inputs. FlatPIR uses `(%assign ...)` entries for these
+- `load_module` and `remote_module` take optional substitution kwargs for load-time
+  binding of the loaded module's free inputs. FlatPIR uses `(%assign ...)` entries for these
   substitutions (see [Module structure](#module-structure)).
 
 **Built-in constants** appear as bare symbols in argument positions:
@@ -381,7 +389,7 @@ as `(Normal (%kwarg mu 0.0) (%kwarg sigma 1.0))`.
 - `(%field <name> <value>)` — named entries in data constructors (e.g., `record`,
   `cartprod`, `joint`, `table`). Order is part of the structure.
 - `(%assign <name> <value>)` — substitutions and interface bindings (e.g., the
-  substitution arguments of `load_module`). Unordered
+  substitution arguments of `load_module` and `remote_module`). Unordered
   (matched by name).
 
 **Composite literal values.** Scalar literals are covered [above](#literal-values);
@@ -478,8 +486,9 @@ Each module is annotated independently: types are computed from its own perspect
 (using `self` for current-module references). When module B loads module A, B's
 inference proceeds as follows:
 
-1. For each binding whose RHS is `(load_module "..." ...)`, resolve A's
-   source and obtain its FlatPIR representation.
+1. For each binding whose RHS is `(load_module "..." ...)` or
+   `(remote_module "..." "..." ...)`, resolve A's source (for a remote module its
+   structure artifact) and obtain its FlatPIR representation.
 2. Infer A's unresolved type information first (with cycle detection), even
    if A already carries some annotations.
 3. Read A's public bindings and their inferred types.
@@ -491,7 +500,8 @@ inference proceeds as follows:
    For `%function` and `%kernel` values, the signature carries category and
    input names only; B's inference traverses A's body — flowing B's concrete
    argument types through it — to determine the concrete result type at each
-   call site.
+   call site. An [opaque declaration](04-design.md#sec:opaque-declarations) has no
+   body; its result type follows from its declared codomain or support.
 
 ### Example
 
