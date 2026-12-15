@@ -1188,3 +1188,141 @@ Returns an $N \times M$ matrix $\mathbf{D}$ where the $D_{i,j} = \text{distance}
 
 <a id="jensenshannon"></a>**`jensenshannon(u, v)`** — Computes the Jensen-Shannon distance $\sqrt{\frac{1}{2} D_{KL}(u \parallel m) + \frac{1}{2} D_{KL}(v \parallel m)}$ between two probability vectors $u$ and $v$ where $m = \frac{u + v}{2}$.
 Terms with a zero numerator contribute zero ([Cover & Thomas (2006)](17-references.md#cover2006)).
+
+### Module `geometry`
+
+The `geometry` standard module provides coordinate conversions and rotations
+in three dimensions.
+
+```flatppl
+g = standard_module("geometry", "0.1")
+R = g.from_euler_zyz(0.4, 0.7, 0.2)
+v = R * [0.0, 0.0, 1.0]
+```
+
+Coordinates are right-handed. Angles are in radians. Rotations act on
+column vectors by left multiplication. A rotation matrix is a real
+$3 \times 3$ orthogonal matrix of determinant $+1$. Vectors have three
+real components unless stated otherwise. All scalar arguments are real.
+
+#### Coordinates and directions
+
+The polar angle $\theta \in [0,\pi]$ is measured from the positive $z$-axis.
+The azimuth $\phi$ runs from the positive $x$-axis towards the positive
+$y$-axis. Inverse maps use `atan2(y, x)` for the azimuth, with zero on
+the $z$-axis. At the origin both angles are zero. Radii are non-negative.
+
+| Function | Result |
+|---|---|
+| <a id="cylindrical_to_cartesian"></a>**`cylindrical_to_cartesian(rho, phi, z)`** | $(\rho\cos\phi,\rho\sin\phi,z)$ |
+| <a id="cartesian_to_cylindrical"></a>**`cartesian_to_cylindrical(v)`** | Record with fields `rho`, `phi`, `z`, where $\rho=\sqrt{x^2+y^2}$ |
+| <a id="direction_from_angles"></a>**`direction_from_angles(theta, phi)`** | Unit vector $(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$ |
+| <a id="direction_from_cosine"></a>**`direction_from_cosine(z, phi)`** | The same direction for $z=\cos\theta\in[-1,1]$ |
+| <a id="angles_from_direction"></a>**`angles_from_direction(v)`** | Record with fields `theta`, `phi` for a nonzero vector `v` |
+| <a id="spherical_to_cartesian"></a>**`spherical_to_cartesian(r, theta, phi)`** | `r .* g.direction_from_angles(theta, phi)` |
+| <a id="cartesian_to_spherical"></a>**`cartesian_to_spherical(v)`** | Record with fields `radius`, `theta`, `phi`, where the radius is $\lVert v\rVert_2$ |
+| <a id="stereographic_to_direction"></a>**`stereographic_to_direction(u)`** | For `u` $=(x,y)$, the unit vector $(2x,2y,1-s)/(1+s)$ with $s=x^2+y^2$ |
+| <a id="direction_to_stereographic"></a>**`direction_to_stereographic(v)`** | For a unit vector `v` $=(x,y,z)$ with $z\ne-1$, the two-vector $(x,y)/(1+z)$ |
+
+#### Rotations and tangent vectors
+
+The normal `n` and both arguments of `angular_distance` and
+`rotation_between` are unit vectors. For `tangent_frame`, let $e$ be the
+coordinate axis with the smallest absolute dot product with $n$. Ties
+prefer $x$, then $y$, then $z$. Let $t=(n\times e)/\lVert n\times e\rVert_2$.
+
+| Function | Result |
+|---|---|
+| <a id="rotation_x"></a>**`rotation_x(a)`** | Matrix for a rotation by `a` about the positive $x$-axis |
+| <a id="rotation_y"></a>**`rotation_y(a)`** | Matrix for a rotation by `a` about the positive $y$-axis |
+| <a id="rotation_z"></a>**`rotation_z(a)`** | Matrix for a rotation by `a` about the positive $z$-axis |
+| <a id="angular_distance"></a>**`angular_distance(u, v)`** | Angle in $[0,\pi]$ between the two directions |
+| <a id="rotation_distance"></a>**`rotation_distance(A, B)`** | Rotation angle in $[0,\pi]$ of $A^\mathsf{T}B$ for rotation matrices `A` and `B` |
+| <a id="project_tangent"></a>**`project_tangent(v, n)`** | $v-(v\cdot n)n$ |
+| <a id="tangent_frame"></a>**`tangent_frame(n)`** | Matrix with columns $t,n\times t,n$ |
+| <a id="rotation_between"></a>**`rotation_between(u, v)`** | Matrix of the shortest rotation taking `u` to `v`. For opposite directions the axis is the first column of `g.tangent_frame(u)`. |
+| <a id="skew"></a>**`skew(v)`** | Matrix $A$ such that $Aw=v\times w$ for every vector $w$ |
+| <a id="unskew"></a>**`unskew(A)`** | Inverse of `skew` on skew-symmetric matrices |
+
+#### Euler angles
+
+For a sequence $ijk$, the forward map returns the matrix
+$R_i(\alpha)R_j(\beta)R_k(\gamma)$, where $R_i$ rotates about axis $i$.
+The rightmost factor acts first. The inverse takes a rotation matrix
+`R` and returns a record with fields `alpha`, `beta`, `gamma`.
+The outer angles lie in $[-\pi,\pi]$ with the branch of `atan2`.
+At either endpoint of the inverse range of $\beta$, the inverse sets
+`gamma` to zero and chooses `alpha` to reproduce `R`.
+
+| Forward map | Inverse map | Inverse range of $\beta$ |
+|---|---|---|
+| <a id="from_euler_xyz"></a>**`from_euler_xyz(alpha, beta, gamma)`** | <a id="as_euler_xyz"></a>**`as_euler_xyz(R)`** | $[-\pi/2,\pi/2]$ |
+| <a id="from_euler_yzx"></a>**`from_euler_yzx(alpha, beta, gamma)`** | <a id="as_euler_yzx"></a>**`as_euler_yzx(R)`** | $[-\pi/2,\pi/2]$ |
+| <a id="from_euler_zxy"></a>**`from_euler_zxy(alpha, beta, gamma)`** | <a id="as_euler_zxy"></a>**`as_euler_zxy(R)`** | $[-\pi/2,\pi/2]$ |
+| <a id="from_euler_xzy"></a>**`from_euler_xzy(alpha, beta, gamma)`** | <a id="as_euler_xzy"></a>**`as_euler_xzy(R)`** | $[-\pi/2,\pi/2]$ |
+| <a id="from_euler_yxz"></a>**`from_euler_yxz(alpha, beta, gamma)`** | <a id="as_euler_yxz"></a>**`as_euler_yxz(R)`** | $[-\pi/2,\pi/2]$ |
+| <a id="from_euler_zyx"></a>**`from_euler_zyx(alpha, beta, gamma)`** | <a id="as_euler_zyx"></a>**`as_euler_zyx(R)`** | $[-\pi/2,\pi/2]$ |
+| <a id="from_euler_xyx"></a>**`from_euler_xyx(alpha, beta, gamma)`** | <a id="as_euler_xyx"></a>**`as_euler_xyx(R)`** | $[0,\pi]$ |
+| <a id="from_euler_yzy"></a>**`from_euler_yzy(alpha, beta, gamma)`** | <a id="as_euler_yzy"></a>**`as_euler_yzy(R)`** | $[0,\pi]$ |
+| <a id="from_euler_zxz"></a>**`from_euler_zxz(alpha, beta, gamma)`** | <a id="as_euler_zxz"></a>**`as_euler_zxz(R)`** | $[0,\pi]$ |
+| <a id="from_euler_xzx"></a>**`from_euler_xzx(alpha, beta, gamma)`** | <a id="as_euler_xzx"></a>**`as_euler_xzx(R)`** | $[0,\pi]$ |
+| <a id="from_euler_yxy"></a>**`from_euler_yxy(alpha, beta, gamma)`** | <a id="as_euler_yxy"></a>**`as_euler_yxy(R)`** | $[0,\pi]$ |
+| <a id="from_euler_zyz"></a>**`from_euler_zyz(alpha, beta, gamma)`** | <a id="as_euler_zyz"></a>**`as_euler_zyz(R)`** | $[0,\pi]$ |
+
+#### Quaternions and rotation vectors
+
+Quaternions are four-vectors in scalar-first order $(w,x,y,z)$.
+Multiplication uses the Hamilton product. A unit quaternion $q$ acts
+on a vector $v$ by $q(0,v)\bar q$. The two signs of $q$ represent
+the same rotation.
+
+`as_quaternion` chooses $w\geq 0$. At a half-turn, the component of
+largest absolute value is positive, with ties resolved in $x,y,z$ order.
+The inverse axis-angle and rotation-vector maps use this choice of sign
+and a rotation angle in $[0,\pi]$. Their argument `R` is a rotation matrix.
+
+| Function | Result |
+|---|---|
+| <a id="normalize_quaternion"></a>**`normalize_quaternion(q)`** | $q/\lVert q\rVert_2$ for nonzero `q` |
+| <a id="quaternion_conjugate"></a>**`quaternion_conjugate(q)`** | $(w,-x,-y,-z)$ |
+| <a id="quaternion_multiply"></a>**`quaternion_multiply(q, p)`** | Hamilton product $qp$ |
+| <a id="from_quaternion"></a>**`from_quaternion(q)`** | Rotation matrix of the unit quaternion `q` |
+| <a id="as_quaternion"></a>**`as_quaternion(R)`** | Unit quaternion of `R` |
+| <a id="slerp"></a>**`slerp(q, p, t)`** | Spherical linear interpolation at $t\in[0,1]$ from unit quaternion `q` to unit quaternion `p`. The endpoint is $-p$ if $q\cdot p<0$ and $p$ otherwise. |
+| <a id="from_axis_angle"></a>**`from_axis_angle(axis, angle)`** | Matrix for the rotation by `angle` about the unit vector `axis` |
+| <a id="as_axis_angle"></a>**`as_axis_angle(R)`** | Record with fields `axis`, `angle`. At the identity the axis is $(1,0,0)$. |
+| <a id="from_rotation_vector"></a>**`from_rotation_vector(v)`** | Matrix for rotation by $\lVert v\rVert_2$ about $v/\lVert v\rVert_2$, or the identity for $v=0$ |
+| <a id="as_rotation_vector"></a>**`as_rotation_vector(R)`** | Unit axis multiplied by the rotation angle |
+| <a id="from_rodrigues"></a>**`from_rodrigues(v)`** | Rotation matrix of the quaternion $(1,v)/\sqrt{1+\lVert v\rVert_2^2}$ |
+| <a id="as_rodrigues"></a>**`as_rodrigues(R)`** | $(x,y,z)/w$ for the quaternion of `R`, excluding half-turns |
+
+#### Forward log-volumes
+
+Each function returns the natural logarithm of the volume factor of
+the corresponding forward map on the indicated domain. A conversion
+call alone applies no Jacobian correction to a log density.
+
+The following maps use Lebesgue measure in the input coordinates.
+The target measure is Euclidean volume for cylindrical and spherical
+coordinates and surface area on the unit sphere for directions.
+The direction map in $(z,\phi)$ with $-1<z<1$ has log-volume zero.
+
+| Function | Domain | Log-volume |
+|---|---|---|
+| <a id="cylindrical_logvolume"></a>**`cylindrical_logvolume(rho)`** | $\rho>0$ | $\log\rho$ |
+| <a id="spherical_logvolume"></a>**`spherical_logvolume(r, theta)`** | $r>0$, $0<\theta<\pi$ | $2\log r+\log\sin\theta$ |
+| <a id="direction_logvolume"></a>**`direction_logvolume(theta)`** | $0<\theta<\pi$ | $\log\sin\theta$ |
+| <a id="stereographic_logvolume"></a>**`stereographic_logvolume(u)`** | $u\in\mathbb R^2$ | $2\log(2/(1+\lVert u\rVert_2^2))$ |
+
+For rotations the target measure is normalized Haar measure on $SO(3)$.
+The input measure is Lebesgue measure in the given coordinates, except
+for axis-angle coordinates, which use surface area on the unit sphere
+times Lebesgue measure in the angle $a$. Let $C=\log(8\pi^2)$.
+
+| Function | Domain | Log-volume |
+|---|---|---|
+| <a id="proper_euler_logvolume"></a>**`proper_euler_logvolume(beta)`** | Repeated first and third axes, $0<\beta<\pi$ | $\log\sin\beta-C$ |
+| <a id="tait_bryan_logvolume"></a>**`tait_bryan_logvolume(beta)`** | Three distinct axes, $-\pi/2<\beta<\pi/2$ | $\log\cos\beta-C$ |
+| <a id="axis_angle_logvolume"></a>**`axis_angle_logvolume(angle)`** | $0<a<\pi$ | $2\log\sin(a/2)-\log(2\pi^2)$ |
+| <a id="rotation_vector_logvolume"></a>**`rotation_vector_logvolume(v)`** | $s=\lVert v\rVert_2/2<\pi/2$ | $2\log(\sin(s)/s)-C$, with value $-C$ at zero |
+| <a id="rodrigues_logvolume"></a>**`rodrigues_logvolume(v)`** | $v\in\mathbb R^3$ | $-2\log(\pi(1+\lVert v\rVert_2^2))$ |
