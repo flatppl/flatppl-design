@@ -1208,18 +1208,20 @@ The polar angle $\theta\in[0,\pi]$ is measured from $+z$.
 The azimuth $\phi$ runs from $+x$ towards $+y$.
 For $v=(x,y,z)$, inverse maps use $\phi=\operatorname{atan2}(y,x)$ off the $z$-axis and
 $\phi=0$ on it. At the origin $\theta=0$.
+The unit direction is
+$d(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$.
 
 | Function | Arguments | Description | Domains |
-|---|---|---|---|
+|-------------------------------------------------------|--------------------------|----------|---------|
 | `cylindrical_to_cartesian` | `rho`, `phi`, `z` | $(\rho\cos\phi,\rho\sin\phi,z)$ | $\rho\ge0$, real, real |
 | `cartesian_to_cylindrical` | `v` | Record `rho`, `phi`, `z` with $\rho=\sqrt{x^2+y^2}$ | vector |
-| `direction_from_angles` | `theta`, `phi` | $d(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$ | polar angle, real |
+| `direction_from_angles` | `theta`, `phi` | $d(\theta,\phi)$ | polar angle, real |
 | `direction_from_cosine` | `z`, `phi` | $d(\arccos z,\phi)$ | $-1\le z\le1$, real |
 | `angles_from_direction` | `v` | Record `theta`, `phi` for $v/\lVert v\rVert$ | nonzero vector |
 | `spherical_to_cartesian` | `r`, `theta`, `phi` | $r\,d(\theta,\phi)$ | $r\ge0$, polar angle, real |
 | `cartesian_to_spherical` | `v` | Record `radius`, `theta`, `phi` with radius $\lVert v\rVert$ | vector |
-| `stereographic_to_direction` | `u` | $(2u,1-s)/(1+s)$ with $s=u^\top u$ | $u\in\mathbb R^2$ |
-| `direction_to_stereographic` | `v` | $(x,y)/(1+z)$ | unit vector, $z\ne-1$ |
+| `stereographic_to_direction` | `u` | $(2u,1-s)/(1+s)$ where $s=u^\top u$ | $u\in\mathbb R^2$ |
+| `direction_to_stereographic` | `v` | Two-vector $(x,y)/(1+z)$ | unit vector, $z\ne-1$ |
 
 #### Rotations and tangent vectors
 
@@ -1250,7 +1252,7 @@ At either endpoint of the stated $\beta$ range, $\gamma=0$ and
 $\alpha$ reproduces $R$.
 
 | Function | Arguments | Description | Domains |
-|---|---|---|---|
+|--------------------------------------------------------|--------------------|-------------|-----------|
 | `from_euler_xyz`, `from_euler_xzy`, `from_euler_yxz`, `from_euler_yzx`, `from_euler_zxy`, `from_euler_zyx` | `alpha`, `beta`, `gamma` | Tait–Bryan rotation | reals |
 | `as_euler_xyz`, `as_euler_xzy`, `as_euler_yxz`, `as_euler_yzx`, `as_euler_zxy`, `as_euler_zyx` | `R` | Tait–Bryan angles, $\beta\in[-\pi/2,\pi/2]$ | rotation |
 | `from_euler_xyx`, `from_euler_xzx`, `from_euler_yxy`, `from_euler_yzy`, `from_euler_zxz`, `from_euler_zyz` | `alpha`, `beta`, `gamma` | Proper Euler rotation | reals |
@@ -1258,14 +1260,14 @@ $\alpha$ reproduces $R$.
 
 #### Quaternions and rotation vectors
 
-Quaternions $q=(w,x,y,z)$ use the Hamilton product.
+Quaternions are real four-vectors $q=(w,x,y,z)$ with the Hamilton product.
 Unit quaternions $\pm q$ induce the same rotation $v\mapsto q(0,v)\bar q$.
 The inverse maps use $w\ge0$ and rotation angle $a\in[0,\pi]$.
 At a half-turn, the component of largest magnitude is positive.
 Ties follow $x,y,z$ order.
 
 | Function | Arguments | Description | Domains |
-|---|---|---|---|
+|----------------------------------------|----------------------|------------------|--------------------|
 | `normalize_quaternion` | `q` | $q/\lVert q\rVert$ | nonzero quaternion |
 | `quaternion_conjugate` | `q` | $(w,-x,-y,-z)$ | quaternion |
 | `quaternion_multiply` | `q`, `p` | Hamilton product $qp$ | quaternions |
@@ -1289,7 +1291,7 @@ Write $C=\log(8\pi^2)$. The direction map in $(z,\phi)$ has zero
 log-volume for $|z|<1$.
 
 | Function | Arguments | Log-volume | Domains |
-|---|---|---|---|
+|------------------------------------------------------------|-----------------------------|------|-----|
 | `cylindrical_logvolume` | `rho` | $\log\rho$ | $\rho>0$ |
 | `spherical_logvolume` | `r`, `theta` | $2\log r+\log\sin\theta$ | $r>0$, $0<\theta<\pi$ |
 | `direction_logvolume` | `theta` | $\log\sin\theta$ | $0<\theta<\pi$ |
