@@ -1191,152 +1191,111 @@ Terms with a zero numerator contribute zero ([Cover & Thomas (2006)](17-referenc
 
 ### Module `geometry`
 
-The `geometry` standard module provides coordinate conversions and rotations
-in three dimensions.
+The `geometry` module provides three-dimensional coordinate and rotation conversions.
 
 ```flatppl
 g = standard_module("geometry", "0.1")
-R = g.from_euler_zyz(0.4, 0.7, 0.2)
-v = R * [0.0, 0.0, 1.0]
+R = g.from_euler_zyx(0.4, 0.7, 0.2)
 ```
 
-Coordinates are right-handed. Angles are in radians. Rotations act on
-column vectors by left multiplication. A rotation matrix is a real
-$3 \times 3$ orthogonal matrix of determinant $+1$. Vectors have three
-real components unless stated otherwise. All scalar arguments are real.
+Coordinates are right-handed and angles are in radians.
+Scalars are real. Unless specified otherwise, vectors lie in $\mathbb R^3$.
+A rotation $R\in SO(3)$ acts on column vectors by $v\mapsto Rv$.
 
 #### Coordinates and directions
 
-The polar angle $\theta \in [0,\pi]$ is measured from the positive $z$-axis.
-The azimuth $\phi$ runs from the positive $x$-axis towards the positive
-$y$-axis. Inverse maps use `atan2(y, x)` for the azimuth, with zero on
-the $z$-axis. At the origin both angles are zero. Radii are non-negative.
+The polar angle $\theta\in[0,\pi]$ is measured from $+z$.
+The azimuth $\phi$ runs from $+x$ towards $+y$.
+For $v=(x,y,z)$, inverse maps use $\phi=\operatorname{atan2}(y,x)$ off the $z$-axis and
+$\phi=0$ on it. At the origin $\theta=0$.
 
 | Function | Arguments | Description | Domains |
 |---|---|---|---|
-| `cylindrical_to_cartesian` | `rho`, `phi`, `z` | $(\rho\cos\phi,\rho\sin\phi,z)$ | $\rho\geq0$, real, real |
-| `cartesian_to_cylindrical` | `v` | Record with fields `rho`, `phi`, `z`, where $\rho=\sqrt{x^2+y^2}$ | vector |
-| `direction_from_angles` | `theta`, `phi` | Unit vector $(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$ | $0\leq\theta\leq\pi$, real |
-| `direction_from_cosine` | `z`, `phi` | Unit direction for $\theta=\arccos z$ and azimuth $\phi$ | $-1\leq z\leq1$, real |
-| `angles_from_direction` | `v` | Record with fields `theta`, `phi` of `v` | nonzero vector |
-| `spherical_to_cartesian` | `r`, `theta`, `phi` | `r .* g.direction_from_angles(theta, phi)` | $r\geq0$, $0\leq\theta\leq\pi$, real |
-| `cartesian_to_spherical` | `v` | Record with fields `radius`, `theta`, `phi`, where the radius is $\lVert v\rVert_2$ | vector |
-| `stereographic_to_direction` | `u` | For $u=(x,y)$, the unit vector $(2x,2y,1-s)/(1+s)$ with $s=x^2+y^2$ | two-vector |
-| `direction_to_stereographic` | `v` | For $v=(x,y,z)$ with $z\ne-1$, the two-vector $(x,y)/(1+z)$ | unit vector with $z\ne-1$ |
+| `cylindrical_to_cartesian` | `rho`, `phi`, `z` | $(\rho\cos\phi,\rho\sin\phi,z)$ | $\rho\ge0$, real, real |
+| `cartesian_to_cylindrical` | `v` | Record `rho`, `phi`, `z` with $\rho=\sqrt{x^2+y^2}$ | vector |
+| `direction_from_angles` | `theta`, `phi` | $d(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$ | polar angle, real |
+| `direction_from_cosine` | `z`, `phi` | $d(\arccos z,\phi)$ | $-1\le z\le1$, real |
+| `angles_from_direction` | `v` | Record `theta`, `phi` for $v/\lVert v\rVert$ | nonzero vector |
+| `spherical_to_cartesian` | `r`, `theta`, `phi` | $r\,d(\theta,\phi)$ | $r\ge0$, polar angle, real |
+| `cartesian_to_spherical` | `v` | Record `radius`, `theta`, `phi` with radius $\lVert v\rVert$ | vector |
+| `stereographic_to_direction` | `u` | $(2u,1-s)/(1+s)$ with $s=u^\top u$ | $u\in\mathbb R^2$ |
+| `direction_to_stereographic` | `v` | $(x,y)/(1+z)$ | unit vector, $z\ne-1$ |
 
 #### Rotations and tangent vectors
 
-For `tangent_frame`, let $e$ be the coordinate axis with the smallest absolute dot product with $n$. Ties
-prefer $x$, then $y$, then $z$. Let $t=(n\times e)/\lVert n\times e\rVert_2$.
+For a unit vector $n$, let $e$ minimize $|n^\top e|$ among the positive
+coordinate axes, breaking ties in $x,y,z$ order.
+Define $t(n)=(n\times e)/\lVert n\times e\rVert$.
 
 | Function | Arguments | Description | Domains |
 |---|---|---|---|
-| `rotation_x` | `a` | Matrix for a rotation by `a` about the positive $x$-axis | real |
-| `rotation_y` | `a` | Matrix for a rotation by `a` about the positive $y$-axis | real |
-| `rotation_z` | `a` | Matrix for a rotation by `a` about the positive $z$-axis | real |
-| `angular_distance` | `u`, `v` | Angle in $[0,\pi]$ between the two directions | unit vectors |
-| `rotation_distance` | `A`, `B` | Rotation angle in $[0,\pi]$ of $A^\mathsf{T}B$ | rotation matrices |
-| `project_tangent` | `v`, `n` | $v-(v\cdot n)n$ | vector, unit vector |
-| `tangent_frame` | `n` | Matrix with columns $t,n\times t,n$ | unit vector |
-| `rotation_between` | `u`, `v` | Matrix of the shortest rotation taking `u` to `v`. For opposite directions the axis is the first column of `g.tangent_frame(u)`. | unit vectors |
-| `skew` | `v` | Matrix $A$ such that $Aw=v\times w$ for every vector $w$ | vector |
+| `rotation_x`, `rotation_y`, `rotation_z` | `a` | Rotation through $a$ about the indicated positive axis | real |
+| `angular_distance` | `u`, `v` | Angle between $u$ and $v$ in $[0,\pi]$ | unit vectors |
+| `rotation_distance` | `A`, `B` | Angle of $A^\top B$ in $[0,\pi]$ | rotations |
+| `project_tangent` | `v`, `n` | $v-(v^\top n)n$ | vector, unit vector |
+| `tangent_frame` | `n` | Matrix with columns $t(n),n\times t(n),n$ | unit vector |
+| `rotation_between` | `u`, `v` | Shortest rotation from $u$ to $v$, about $t(u)$ if $v=-u$ | unit vectors |
+| `skew` | `v` | Matrix $A$ satisfying $Aw=v\times w$ | vector |
 | `unskew` | `A` | Inverse of `skew` | skew-symmetric matrix |
 
 #### Euler angles
 
-For a sequence $ijk$, the forward map returns the matrix
-$R_i(\alpha)R_j(\beta)R_k(\gamma)$, where $R_i$ rotates about axis $i$.
-The rightmost factor acts first. For example, `g.from_euler_zyx(c, b, a) * v`
-rotates `v` first by $a$ about $x$, then by $b$ about $y$, then by $c$
-about $z$. All three axes remain fixed.
+The suffix $ijk$ denotes $R_i(\alpha)R_j(\beta)R_k(\gamma)$ about fixed axes.
+Thus `g.from_euler_zyx(c, b, a)` acts first about $x$ by $a$, then about
+$y$ by $b$, then about $z$ by $c$.
 
-The inverse takes a rotation matrix `R` and returns a record with fields
-`alpha`, `beta`, `gamma`.
-The outer angles lie in $[-\pi,\pi]$ with the branch of `atan2`.
-At either endpoint of the inverse range of $\beta$, the inverse sets
-`gamma` to zero and chooses `alpha` to reproduce `R`.
+Each inverse returns a record with fields `alpha`, `beta`, `gamma`.
+The outer angles use the `atan2` branch in $[-\pi,\pi]$.
+At either endpoint of the stated $\beta$ range, $\gamma=0$ and
+$\alpha$ reproduces $R$.
 
 | Function | Arguments | Description | Domains |
 |---|---|---|---|
-| `from_euler_xyz` | `alpha`, `beta`, `gamma` | $R_x(\alpha)R_y(\beta)R_z(\gamma)$ | reals |
-| `as_euler_xyz` | `R` | Angles for `xyz` with $\beta\in[-\pi/2,\pi/2]$ | rotation matrix |
-| `from_euler_yzx` | `alpha`, `beta`, `gamma` | $R_y(\alpha)R_z(\beta)R_x(\gamma)$ | reals |
-| `as_euler_yzx` | `R` | Angles for `yzx` with $\beta\in[-\pi/2,\pi/2]$ | rotation matrix |
-| `from_euler_zxy` | `alpha`, `beta`, `gamma` | $R_z(\alpha)R_x(\beta)R_y(\gamma)$ | reals |
-| `as_euler_zxy` | `R` | Angles for `zxy` with $\beta\in[-\pi/2,\pi/2]$ | rotation matrix |
-| `from_euler_xzy` | `alpha`, `beta`, `gamma` | $R_x(\alpha)R_z(\beta)R_y(\gamma)$ | reals |
-| `as_euler_xzy` | `R` | Angles for `xzy` with $\beta\in[-\pi/2,\pi/2]$ | rotation matrix |
-| `from_euler_yxz` | `alpha`, `beta`, `gamma` | $R_y(\alpha)R_x(\beta)R_z(\gamma)$ | reals |
-| `as_euler_yxz` | `R` | Angles for `yxz` with $\beta\in[-\pi/2,\pi/2]$ | rotation matrix |
-| `from_euler_zyx` | `alpha`, `beta`, `gamma` | $R_z(\alpha)R_y(\beta)R_x(\gamma)$ | reals |
-| `as_euler_zyx` | `R` | Angles for `zyx` with $\beta\in[-\pi/2,\pi/2]$ | rotation matrix |
-| `from_euler_xyx` | `alpha`, `beta`, `gamma` | $R_x(\alpha)R_y(\beta)R_x(\gamma)$ | reals |
-| `as_euler_xyx` | `R` | Angles for `xyx` with $\beta\in[0,\pi]$ | rotation matrix |
-| `from_euler_yzy` | `alpha`, `beta`, `gamma` | $R_y(\alpha)R_z(\beta)R_y(\gamma)$ | reals |
-| `as_euler_yzy` | `R` | Angles for `yzy` with $\beta\in[0,\pi]$ | rotation matrix |
-| `from_euler_zxz` | `alpha`, `beta`, `gamma` | $R_z(\alpha)R_x(\beta)R_z(\gamma)$ | reals |
-| `as_euler_zxz` | `R` | Angles for `zxz` with $\beta\in[0,\pi]$ | rotation matrix |
-| `from_euler_xzx` | `alpha`, `beta`, `gamma` | $R_x(\alpha)R_z(\beta)R_x(\gamma)$ | reals |
-| `as_euler_xzx` | `R` | Angles for `xzx` with $\beta\in[0,\pi]$ | rotation matrix |
-| `from_euler_yxy` | `alpha`, `beta`, `gamma` | $R_y(\alpha)R_x(\beta)R_y(\gamma)$ | reals |
-| `as_euler_yxy` | `R` | Angles for `yxy` with $\beta\in[0,\pi]$ | rotation matrix |
-| `from_euler_zyz` | `alpha`, `beta`, `gamma` | $R_z(\alpha)R_y(\beta)R_z(\gamma)$ | reals |
-| `as_euler_zyz` | `R` | Angles for `zyz` with $\beta\in[0,\pi]$ | rotation matrix |
+| `from_euler_xyz`, `from_euler_xzy`, `from_euler_yxz`, `from_euler_yzx`, `from_euler_zxy`, `from_euler_zyx` | `alpha`, `beta`, `gamma` | Tait–Bryan rotation | reals |
+| `as_euler_xyz`, `as_euler_xzy`, `as_euler_yxz`, `as_euler_yzx`, `as_euler_zxy`, `as_euler_zyx` | `R` | Tait–Bryan angles, $\beta\in[-\pi/2,\pi/2]$ | rotation |
+| `from_euler_xyx`, `from_euler_xzx`, `from_euler_yxy`, `from_euler_yzy`, `from_euler_zxz`, `from_euler_zyz` | `alpha`, `beta`, `gamma` | Proper Euler rotation | reals |
+| `as_euler_xyx`, `as_euler_xzx`, `as_euler_yxy`, `as_euler_yzy`, `as_euler_zxz`, `as_euler_zyz` | `R` | Proper Euler angles, $\beta\in[0,\pi]$ | rotation |
 
 #### Quaternions and rotation vectors
 
-Quaternions are four-vectors in scalar-first order $(w,x,y,z)$.
-Multiplication uses the Hamilton product. A unit quaternion $q$ acts
-on a vector $v$ by $q(0,v)\bar q$. The two signs of $q$ represent
-the same rotation.
-
-`as_quaternion` chooses $w\geq 0$. At a half-turn, the component of
-largest absolute value is positive, with ties resolved in $x,y,z$ order.
-The inverse axis-angle and rotation-vector maps use this choice of sign
-and a rotation angle in $[0,\pi]$. Their argument `R` is a rotation matrix.
+Quaternions $q=(w,x,y,z)$ use the Hamilton product.
+Unit quaternions $\pm q$ induce the same rotation $v\mapsto q(0,v)\bar q$.
+The inverse maps use $w\ge0$ and rotation angle $a\in[0,\pi]$.
+At a half-turn, the component of largest magnitude is positive.
+Ties follow $x,y,z$ order.
 
 | Function | Arguments | Description | Domains |
 |---|---|---|---|
-| `normalize_quaternion` | `q` | $q/\lVert q\rVert_2$ | nonzero quaternion |
+| `normalize_quaternion` | `q` | $q/\lVert q\rVert$ | nonzero quaternion |
 | `quaternion_conjugate` | `q` | $(w,-x,-y,-z)$ | quaternion |
 | `quaternion_multiply` | `q`, `p` | Hamilton product $qp$ | quaternions |
-| `from_quaternion` | `q` | Rotation matrix of the unit quaternion `q` | unit quaternion |
-| `as_quaternion` | `R` | Unit quaternion of `R` | rotation matrix |
-| `slerp` | `q`, `p`, `t` | Spherical linear interpolation at $t\in[0,1]$ from unit quaternion `q` to unit quaternion `p`. The endpoint is $-p$ if $q\cdot p<0$ and $p$ otherwise. | unit quaternions, $0\leq t\leq1$ |
-| `from_axis_angle` | `axis`, `angle` | Matrix for the rotation by `angle` about the unit vector `axis` | unit vector, real |
-| `as_axis_angle` | `R` | Record with fields `axis`, `angle`. At the identity the axis is $(1,0,0)$. | rotation matrix |
-| `from_rotation_vector` | `v` | Matrix for rotation by $\lVert v\rVert_2$ about $v/\lVert v\rVert_2$, or the identity for $v=0$ | vector |
-| `as_rotation_vector` | `R` | Unit axis multiplied by the rotation angle | rotation matrix |
-| `from_rodrigues` | `v` | Rotation matrix of the quaternion $(1,v)/\sqrt{1+\lVert v\rVert_2^2}$ | vector |
-| `as_rodrigues` | `R` | $(x,y,z)/w$ for the quaternion of `R` | rotation matrix, excluding half-turns |
+| `from_quaternion` | `q` | Rotation induced by $q$ | unit quaternion |
+| `as_quaternion` | `R` | Canonical unit quaternion of $R$ | rotation |
+| `slerp` | `q`, `p`, `t` | Spherical linear interpolation from $q$ to $p$, replacing $p$ by $-p$ if $q^\top p<0$ | unit quaternions, $0\le t\le1$ |
+| `from_axis_angle` | `axis`, `angle` | Rotation through the given angle about the given axis | unit vector, real |
+| `as_axis_angle` | `R` | Record `axis`, `angle` with axis $(1,0,0)$ at the identity | rotation |
+| `from_rotation_vector` | `v` | Rotation through $\lVert v\rVert$ about $v/\lVert v\rVert$, identity at zero | vector |
+| `as_rotation_vector` | `R` | Unit axis times $a$ | rotation |
+| `from_rodrigues` | `v` | Rotation induced by $(1,v)/\sqrt{1+\lVert v\rVert^2}$ | vector |
+| `as_rodrigues` | `R` | $(x,y,z)/w$ | rotation excluding half-turns |
 
 #### Forward log-volumes
 
-Each function returns the natural logarithm of the volume factor of
-the corresponding forward map on the indicated domain. A conversion
-call alone applies no Jacobian correction to a log density.
-
-The following maps use Lebesgue measure in the input coordinates.
-The target measure is Euclidean volume for cylindrical and spherical
-coordinates and surface area on the unit sphere for directions.
-The direction map in $(z,\phi)$ with $-1<z<1$ has log-volume zero.
+Conversions apply no density correction. The forward log-volume uses
+Euclidean volume for positions, surface area for directions and normalized
+Haar measure for rotations. Inputs use Lebesgue measure, except for
+axis–angle coordinates, which use surface area times $da$.
+Write $C=\log(8\pi^2)$. The direction map in $(z,\phi)$ has zero
+log-volume for $|z|<1$.
 
 | Function | Arguments | Log-volume | Domains |
 |---|---|---|---|
 | `cylindrical_logvolume` | `rho` | $\log\rho$ | $\rho>0$ |
 | `spherical_logvolume` | `r`, `theta` | $2\log r+\log\sin\theta$ | $r>0$, $0<\theta<\pi$ |
 | `direction_logvolume` | `theta` | $\log\sin\theta$ | $0<\theta<\pi$ |
-| `stereographic_logvolume` | `u` | $2\log(2/(1+\lVert u\rVert_2^2))$ | $u\in\mathbb R^2$ |
-
-For rotations the target measure is normalized Haar measure on $SO(3)$.
-The input measure is Lebesgue measure in the given coordinates, except
-for axis-angle coordinates, which use surface area on the unit sphere
-times Lebesgue measure in the angle $a$. Let $C=\log(8\pi^2)$.
-
-| Function | Arguments | Log-volume | Domains |
-|---|---|---|---|
-| `proper_euler_logvolume` | `beta` | $\log\sin\beta-C$ | Repeated first and third axes, $0<\beta<\pi$ |
-| `tait_bryan_logvolume` | `beta` | $\log\cos\beta-C$ | Three distinct axes, $-\pi/2<\beta<\pi/2$ |
+| `stereographic_logvolume` | `u` | $2\log(2/(1+\lVert u\rVert^2))$ | $u\in\mathbb R^2$ |
+| `proper_euler_logvolume` | `beta` | $\log\sin\beta-C$ | $0<\beta<\pi$ |
+| `tait_bryan_logvolume` | `beta` | $\log\cos\beta-C$ | $-\pi/2<\beta<\pi/2$ |
 | `axis_angle_logvolume` | `angle` | $2\log\sin(a/2)-\log(2\pi^2)$ | $0<a<\pi$ |
-| `rotation_vector_logvolume` | `v` | $2\log(\sin(s)/s)-C$, with value $-C$ at zero | $s=\lVert v\rVert_2/2<\pi/2$ |
-| `rodrigues_logvolume` | `v` | $-2\log(\pi(1+\lVert v\rVert_2^2))$ | $v\in\mathbb R^3$ |
+| `rotation_vector_logvolume` | `v` | $2\log(\sin(s)/s)-C$, extended by $-C$ at zero | $s=\lVert v\rVert/2<\pi/2$ |
+| `rodrigues_logvolume` | `v` | $-2\log(\pi(1+\lVert v\rVert^2))$ | vector |
