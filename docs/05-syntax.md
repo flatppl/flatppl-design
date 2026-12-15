@@ -437,12 +437,11 @@ rate = mu_sig * signal_yield +      # trailing operator continues the line
 leading positional expressions followed by one or more keyword arguments). Semantically,
 only the special operations `functionof`, `kernelof`, `broadcast`, `ksuperpose`,
 `load_module`, `remote_module`, `opaque_measure`, `opaque_kernel` and
-`opaque_likelihood` accept this shape; other
-callables must use `PositionalArgs` or `KeywordArgs` only. Among these, `functionof`,
-`kernelof`, `load_module` and `opaque_likelihood` take exactly one leading positional
-argument, `remote_module` and `opaque_measure` two, and `opaque_kernel` three;
-`broadcast` and `ksuperpose` also accept positional arguments of the callable before
-the keyword arguments.
+`opaque_likelihood` accept this shape; other callables must use `PositionalArgs` or
+`KeywordArgs` only. Among these, `functionof`, `kernelof`, `load_module` and
+`opaque_likelihood` take exactly one leading positional argument, `remote_module` and
+`opaque_measure` two, and `opaque_kernel` three; `broadcast` and `ksuperpose` also
+accept positional arguments of the callable before the keyword arguments.
 `functionof` and `kernelof` also accept `PositionalArgs` of two or more entries,
 where every entry after the first is a bare `Name` naming a module binding or a
 placeholder (see [reification boundaries](04-design.md#sec:functionof)).

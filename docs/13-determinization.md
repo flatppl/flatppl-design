@@ -4,9 +4,7 @@ This section defines **determinization**: the reduction of a module with a
 declared signature to a deterministic DAG from its `inputs` to its `outputs`.
 An engine uses it to compile a model to an executable numeric function (for
 example a StableHLO/XLA `func.func`) rather than rewriting it into another
-modelling language ([profiles](12-profiles.md#sec:profiles)). A
-[remote query](04-design.md#sec:remote-queries) is a module with such a signature
-evaluated by a service.
+modelling language ([profiles](12-profiles.md#sec:profiles)).
 
 **Note:** Determinization as defined in this section is preliminary and
 subject to change. It is not part of FlatPPL semantic versioning yet.
@@ -59,12 +57,11 @@ mapping:
 A promoted [`load_data`](07-functions.md#load_data) argument's shape is its
 declared `valueset`'s shape (`anything` declares none and cannot be promoted);
 its contents are never baked into the compiled function, so one compiled
-function scores any data of that shape (of any length for `sequences(S)`). Fixed
-values do not change after module initialization; listing one in `inputs`
-relaxes this: the caller supplies the value on each call. The RNG state read by
-a sampled output is such a promoted fixed input (an `external` over `rngstates`,
-or a promoted `rnginit` result) or is computed from one (`rnginit(seed)` with
-`seed` listed).
+function scores any data of that shape. Fixed values do not change after
+module initialization; listing one in `inputs` relaxes this: the caller
+supplies the value on each call. The RNG state read by a sampled output is
+such a promoted fixed input (an `external` over `rngstates`, or a promoted
+`rnginit` result) or is computed from one (`rnginit(seed)` with `seed` listed).
 
 Absent both bindings, an engine may locate outputs and arguments by an
 implementation-defined convention; that fallback carries no normative force.
@@ -72,8 +69,8 @@ implementation-defined convention; that fallback carries no normative force.
 ### Output reduction
 
 - A **density query** (`densityof` or `logdensityof`) reduces structurally to
-  its operands' densities, terminating at `builtin_logdensityof` or at an
-  [opaque](04-design.md#sec:opaque-declarations) measure or likelihood;
+  its operands' densities, terminating at `builtin_logdensityof` or at a
+  [query on an opaque object](04-design.md#sec:opaque-queries);
   [density of composed measures](06-measure-algebra.md#density-of-composed-measures)
   is normative. For example: `weighted` adds the log of the weight and
   `logweighted` the log-weight; `superpose` is a `logsumexp`; `normalize`

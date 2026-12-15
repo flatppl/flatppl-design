@@ -108,12 +108,6 @@ plus the constants a profile admits, need productions.
 A profile constrains _term shapes_; constraints on whole bindings or modules — e.g. a
 public result's value set — are stated separately, not as productions.
 
-**Service profiles.** A [service](04-design.md#sec:remote-queries) advertises the
-profile of the modules it accepts for registration. References to the service's
-opaque exports are admitted as base cases like other references, and the density
-and sampling queries over them are terminal
-([measure kernel evaluation primitives](07-functions.md#sec:measure-eval-prims)).
-
 ### <a id="sec:rule-language"></a>Term-rewriting rules
 
 A profile says which terms are legal; a _term-rewriting_ layer says which terms a backend
@@ -151,6 +145,19 @@ FlatPDL is the deterministic profile for measure elimination, defined in
 [`flatpdl.flatprof`](https://github.com/flatppl/flatppl-design/blob/main/profiles/flatpdl.flatprof);
 the output of [determinization](13-determinization.md#sec:determinization) is meant
 to conform to it.
+
+### <a id="sec:flatppl-remote"></a>FlatPPL/remote
+
+FlatPPL/remote is the profile every [service](04-design.md#sec:remote-queries)
+supports for registered modules, defined in
+[`remote.flatprof`](https://github.com/flatppl/flatppl-design/blob/main/profiles/remote.flatprof).
+It admits value inputs, composite values and element access, the
+[queries on opaque objects](04-design.md#sec:opaque-queries), the application
+of opaque kernels, `rnginit`, `iid`, and `broadcast` of `logdensityof` and of
+opaque functions and kernels. A `%ref` used as a callee, in `%call` or
+`broadcast`, must resolve to an opaque function or kernel. For a module that
+uses opaque objects, the output of determinization is meant to conform to the
+union of the FlatPDL and FlatPPL/remote productions.
 
 ### Target system profiles
 

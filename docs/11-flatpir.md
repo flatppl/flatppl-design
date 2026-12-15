@@ -36,11 +36,11 @@ inference.
 
 The semantics of FlatPIR are identical to the semantics of FlatPPL, with the
 addition of metadata. They are independent of the canonical S-expression
-representation. Additional representations are expected for some use cases. A binary
-representation, serialized with [FlatBuffers](17-references.md#flatbuffers) and using
-the filename extension `.flatpirb`, carries the
-[structure artifacts](04-design.md#sec:structure-artifacts) of remote modules and the
-modules registered with their services; its encoding is not yet specified.
+representation. A binary representation, serialized with
+[FlatBuffers](17-references.md#flatbuffers) under the filename extension `.flatpirb`,
+carries the [structure artifacts](04-design.md#sec:structure-artifacts) of remote
+modules and the modules registered with their services; its encoding is not yet
+specified.
 
 ### Naming convention
 
@@ -278,11 +278,12 @@ all metadata — while authored membership stays structural.
 - `(%function (%inputs <name> ...))` — user-defined functions.
 - `(%likelihood (%inputs <name> ...) (%obstype <type>))` — likelihood objects.
   `<type>` is the type of the observed data. The `%obstype` element is omitted for an
-  [opaque likelihood](04-design.md#sec:opaque-declarations) that does not disclose it,
-  and for a likelihood composed from one.
+  [opaque likelihood](04-design.md#sec:opaque-declarations) declared without
+  `observations`, and for a likelihood composed from one.
 - `%rngstate` — RNG states, the members of [`rngstates`](03-value-types.md#sets).
 - `%module` — a module reference, produced only by `load_module`,
-  `standard_module` or `remote_module`. A `%module`-typed binding's name serves as the `<alias>` in
+  `standard_module` or `remote_module`, or supplied by the registration of a
+  [remote query](04-design.md#sec:remote-queries). A `%module`-typed binding's name serves as the `<alias>` in
   `(%ref <alias> <name>)` lookups of the module's public bindings. Not a value: cannot be
   passed as a function argument or stored in containers.
 
