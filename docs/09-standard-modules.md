@@ -1246,8 +1246,12 @@ prefer $x$, then $y$, then $z$. Let $t=(n\times e)/\lVert n\times e\rVert_2$.
 
 For a sequence $ijk$, the forward map returns the matrix
 $R_i(\alpha)R_j(\beta)R_k(\gamma)$, where $R_i$ rotates about axis $i$.
-The rightmost factor acts first. The inverse takes a rotation matrix
-`R` and returns a record with fields `alpha`, `beta`, `gamma`.
+The rightmost factor acts first. For example, `g.from_euler_zyx(c, b, a) * v`
+rotates `v` first by $a$ about $x$, then by $b$ about $y$, then by $c$
+about $z$. All three axes remain fixed.
+
+The inverse takes a rotation matrix `R` and returns a record with fields
+`alpha`, `beta`, `gamma`.
 The outer angles lie in $[-\pi,\pi]$ with the branch of `atan2`.
 At either endpoint of the inverse range of $\beta$, the inverse sets
 `gamma` to zero and chooses `alpha` to reproduce `R`.
