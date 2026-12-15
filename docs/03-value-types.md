@@ -259,30 +259,22 @@ $\mathbb{R}^n$ restricted to that set.
 zero, $\{x \in \mathbb{R}^n : \sum_i x_i = 0\}$. `Lebesgue(support = zerosum(n))` is the
 coordinate Lebesgue measure of the $n{-}1$ free coordinates, as for `stdsimplex(n)`.
 
-**Positive ordered vectors.** For a positive integer $n$,
-`posordered(n)`<a id="posordered"></a> restricts
-[`ordered(n)`](#ordered) to $x_1 > 0$, with the same reference measure.
+**Positive ordered vectors and matrix sets.** For integers $n\ge1$,
+[`Lebesgue`](06-measure-algebra.md#lebesgue) uses the listed coordinates.
+Matrices are real and $n\times n$.
 
-**Matrix sets.** For a positive integer $n$, the following sets contain real
-$n \times n$ matrices. [`Lebesgue`](06-measure-algebra.md#lebesgue) uses the
-listed entries as coordinates, counting each free entry once.
+| Construct | Arguments | Members | Free entries |
+|---|---|---|---|
+| `posordered`<a id="posordered"></a> | `n` | Vectors in [`ordered(n)`](#ordered) with $x_1>0$ | All entries |
+| `posdef`<a id="posdef"></a> | `n` | Symmetric positive definite matrices | Lower triangle including the diagonal |
+| `corrmatrix`<a id="corrmatrix"></a> | `n` | Matrices in `posdef(n)` with unit diagonal | Strict lower triangle |
+| `corrcholesky`<a id="corrcholesky"></a> | `n` | Lower triangular matrices with positive diagonal and unit row norms | Strict lower triangle |
 
-| Set | Members | Free entries |
-|---|---|---|
-| `posdef(n)`<a id="posdef"></a> | Symmetric positive definite matrices | Lower triangle including the diagonal |
-| `corrmatrix(n)`<a id="corrmatrix"></a> | Members of `posdef(n)` with unit diagonal | Strict lower triangle |
-| `corrcholesky(n)`<a id="corrcholesky"></a> | Lower triangular matrices with positive diagonal and unit row norms | Strict lower triangle |
-
-Write $V_j = \pi^{j/2}/\Gamma(1+j/2)$ for the volume of the Euclidean unit
-$j$-ball, with $V_0 = 1$. The volume of `corrcholesky(n)` is
-$\prod_{i=2}^n V_{i-1}$, since each row ranges over a ball. The map
-$B \mapsto BB^\top$ onto `corrmatrix(n)` has Jacobian
-$\prod_{i=1}^n B_{ii}^{n-i}$ in these coordinates. The volume of
-`corrmatrix(n)` is $\prod_{i=2}^n (V_{n-1}/V_{n-i})$.
-For $n=1$ both sets consist of the unit matrix with mass one.
-
-The [`geometry` module](09-standard-modules.md#geometry-sets) provides sets
-of directions, points in a ball, rotations and orthonormal frames.
+<a id="unit-ball-volume"></a>Let $V_j=\pi^{j/2}/\Gamma(1+j/2)$ denote the unit $j$-ball volume.
+The map $B\mapsto BB^\top$ from `corrcholesky(n)` to `corrmatrix(n)`
+has Jacobian $\prod_{i=1}^n B_{ii}^{n-i}$.
+The respective volumes are $\prod_{i=2}^n V_{i-1}$ and
+$\prod_{i=2}^n (V_{n-1}/V_{n-i})$. Both equal one for $n=1$.
 
 `relabel` applies to set products in the same way as to measures
 (see [interface adaptation](04-design.md#interface-adaptation)).
@@ -298,11 +290,10 @@ Note: `valueset` is a low-level language construct used when lowering `functiono
 
 #### <a id="sec:standard-charts"></a>Standard unconstraining charts
 
-Standard charts map $u \in \mathbb{R}^d$ to finite members $x = T(u)$
-of the set. A chart may exclude specified sets of measure zero in the
-unconstrained coordinates or in the target reference measure.
-Standard charts are optional. Inference methods may use other charts.
-The forward log-volume $L(u)$ uses [the set's reference measure](06-measure-algebra.md#lebesgue)
+A standard chart maps $u\in\mathbb R^d$ to a finite member $x=T(u)$ of the set.
+It may omit specified null sets in either space. Standard charts are optional.
+Inference methods may use other charts. The forward log-volume $L(u)$ uses the
+[reference measure](06-measure-algebra.md#lebesgue) of the set
 and the [bijection convention](06-measure-algebra.md#bijection), giving the unconstrained
 log-density $\log p(T(u)) + L(u)$. Write $\sigma(u) = 1/(1 + e^{-u})$ and
 $\operatorname{logit}(p) = \log(p/(1-p))$.
@@ -315,7 +306,8 @@ $\operatorname{logit}(p) = \log(p/(1-p))$.
 | [`interval(-inf, b)`](#interval), finite $b$ | $1$ | $b - e^u$ | $\log(b-x)$ | $u$ |
 | [`interval(a, b)`](#interval), finite $a < b$ | $1$ | $a + (b-a)\sigma(u)$ | $\operatorname{logit}((x-a)/(b-a))$ | $\log(b-a) + \log\sigma(u) + \log\sigma(-u)$ |
 | [`ordered(n)`](#ordered), $n \geq 1$ | $n$ | $x_1 = u_1$, $x_i = x_{i-1} + e^{u_i}$ for $i \geq 2$ | $u_1 = x_1$, $u_i = \log(x_i-x_{i-1})$ for $i \geq 2$ | $\sum_{i=2}^n u_i$ |
-| [`zerosum(n)`](#zerosum), $n \geq 2$ | $n-1$ | $(u_1, \ldots, u_{n-1}, -\sum_{i=1}^{n-1}u_i)$ | $(x_1, \ldots, x_{n-1})$ | $0$ |
+| [`posordered(n)`](#posordered) | $n$ | $x_0=0$, $x_i=x_{i-1}+e^{u_i}$ | $u_i=\log(x_i-x_{i-1})$ | $\sum_{i=1}^n u_i$ |
+| [`zerosum(n)`](#zerosum), $n \geq 2$ | $n-1$ | $(u_1, \ldots, u_{n-1}, -\sum_{i<n}u_i)$ | $(x_1, \ldots, x_{n-1})$ | $0$ |
 
 [`unitinterval`](#unitinterval) uses the chart for [`interval(0, 1)`](#interval).
 
@@ -331,37 +323,27 @@ $$
 L(u) = \sum_{i=1}^{n-1}\bigl[\log v_i + (n-i)\log(1-v_i)\bigr].
 $$
 
-For [`posordered(n)`](#posordered), take $x_0=0$ and $x_i=x_{i-1}+e^{u_i}$
-for $1\le i\le n$. Then $u_i=\log(x_i-x_{i-1})$ and $L(u)=\sum_i u_i$.
+Matrix charts use the free entries in row order. For `posdef(n)` the lower
+triangular factor $B$ has $B_{ii}=e^{u_{ii}}$ and $B_{ij}=u_{ij}$ for $j<i$.
+For the correlation sets ($n\ge2$), let $r_{ij}=\prod_{h<j}\operatorname{sech}(u_{ih})$,
+$B_{ii}=r_{ii}$ and $B_{ij}=r_{ij}\tanh(u_{ij})$ for $j<i$.
 
-The matrix charts take one coordinate per free entry in row order.
-For [`posdef(n)`](#posdef), form a lower triangular matrix $B$ with
-$B_{ii}=\exp(u_{ii})$ and $B_{ij}=u_{ij}$ for $j<i$. Then
-$$
-T(u)=BB^\top,\qquad L(u)=n\log 2+\sum_{i=1}^n (n+2-i)u_{ii}.
-$$
-The inverse takes the lower Cholesky factor and logs its diagonal.
+| Set | $T(u)$ | $L(u)$ |
+|---|---|---|
+| [`posdef(n)`](#posdef) | $BB^\top$ | $n\log 2+\sum_i(n+2-i)u_{ii}$ |
+| [`corrcholesky(n)`](#corrcholesky) | $B$ | $\sum_{j<i}(i+1-j)\log\operatorname{sech}(u_{ij})$ |
+| [`corrmatrix(n)`](#corrmatrix) | $BB^\top$ | $\sum_{j<i}(n+1-j)\log\operatorname{sech}(u_{ij})$ |
 
-For [`corrcholesky(n)`](#corrcholesky) and [`corrmatrix(n)`](#corrmatrix),
-$n\ge 2$, set $r_{ij}=\prod_{h<j}\operatorname{sech}(u_{ih})$.
-Form the lower triangular matrix $B$ with $B_{ii}=r_{ii}$ and
-$B_{ij}=r_{ij}\tanh(u_{ij})$ for $j<i$. The two charts give
-$$
-\begin{aligned}
-T(u)&=B,       & L(u)&=\sum_{j<i}(i+1-j)\log\operatorname{sech}(u_{ij}),\\
-T(u)&=BB^\top, & L(u)&=\sum_{j<i}(n+1-j)\log\operatorname{sech}(u_{ij}),
-\end{aligned}
-$$
-respectively. In the second case recover $B$ by lower Cholesky factorization.
-In both cases $u_{ij}=\operatorname{asinh}(B_{ij}/\sqrt{\sum_{h=j+1}^{i}B_{ih}^2})$.
+For $x=BB^\top$, the inverse first recovers $B$ by Cholesky factorization.
+For `posdef(n)` it takes logarithms on the diagonal and retains the other free entries.
+For both correlation sets, $u_{ij}=\operatorname{asinh}(B_{ij}/\sqrt{\sum_{h=j+1}^{i}B_{ih}^2})$.
 
 [Cartesian powers](#cartpow) and [products](#cartprod) apply the component charts independently,
 preserving the array or record structure. Free dimensions and log-volumes add.
-See the [geometric charts](09-standard-modules.md#geometry-charts) for the
-sets in `geometry`. No standard chart is specified for other sets.
-Endpoints of intervals, simplex faces and the surface of a closed ball
-have no finite unconstrained image under their respective charts.
-Implementations may choose a clipping policy separately.
+The [geometric charts](09-standard-modules.md#geometry-charts) complete the list.
+The respective charts omit interval endpoints, simplex faces and the sphere
+bounding the unit ball.
+Clipping is implementation-specific.
 
 ### Beyond values
 

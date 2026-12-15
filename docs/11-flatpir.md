@@ -187,11 +187,10 @@ Phase values are `%fixed`, `%parametric`, or `%stochastic` (see
 (an ancestor walk over the binding graph) and the passes may run
 independently.
 
-The **value-set slot** records a sound statically inferred set containing the
-node's possible values, written in the [§03 value-set
-vocabulary](03-value-types.md#sets), including the
-[geometric sets](09-standard-modules.md#geometry-sets). For a measure-valued
-node it is the measure's support. The set must be
+The **value-set slot** records a statically inferred set containing the
+node's possible values, using the sets of [§03](03-value-types.md#sets) and
+[§09](09-standard-modules.md#geometry-sets). For a measure-valued node
+it records the support. The set must be
 a subset of the type's natural extent (e.g. `reals` for `(%scalar real)`),
 defaulting to that extent when nothing tighter is known. It is ideally tight, but
 the vocabulary is not intersection-closed, so there may be no unique tightest
@@ -200,10 +199,9 @@ module references — have no value set and carry `%unknown` (distinct from
 `%deferred`). A value-set expression's shape parameters (the `n` in
 `stdsimplex(n)` or `cartpow(S, n)`) must agree with the node's structural shape,
 using `%dynamic` for a load- or runtime-fixed dimension as `%array` does.
-A geometric set in this slot uses its unqualified name, independent of the
-module alias. For example, the expression `(%call (%ref g unitvector) 3)`
-with `g` bound to `geometry` denotes the set written `(unitvector 3)`
-in a value-set slot. A frame uses `(orthonormal n k)` in that order.
+The slot omits module aliases. With `g` bound to `geometry`,
+`(%call (%ref g unitvector) 3)` gives `(unitvector 3)` in this slot.
+Frames use `(orthonormal n k)`.
 Producers include distribution supports (the §08 Domain/Support column),
 `elementof`/`truncate` set arguments, and normalization functions
 (`softmax(v)` lies in `stdsimplex(n)`); consumers include the
