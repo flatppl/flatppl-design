@@ -189,8 +189,8 @@ independently.
 
 The **value-set slot** records a statically inferred set containing the
 node's possible values, using the sets of [§03](03-value-types.md#sets) and
-[§09](09-standard-modules.md#geometry-sets). For a measure-valued node
-it records the support. The set must be
+[§09](09-standard-modules.md#geometry-sets). For a measure it records the
+support, and for a set constructor the set it denotes. The set must be
 a subset of the type's natural extent (e.g. `reals` for `(%scalar real)`),
 defaulting to that extent when nothing tighter is known. It is ideally tight, but
 the vocabulary is not intersection-closed, so there may be no unique tightest

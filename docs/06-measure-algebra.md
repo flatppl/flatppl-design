@@ -86,7 +86,8 @@ FlatPPL provides three fundamental measures: the reference measures `Lebesgue` a
   Standard simplices, zero-sum vectors and [matrix sets](03-value-types.md#posdef)
   use Lebesgue measure on their [free coordinates](03-value-types.md#sets).
   [Geometric sets](09-standard-modules.md#geometry-sets) specify their own
-  measures. In dimension zero the measure assigns mass to points.
+  measures, including point masses for the specified zero-dimensional sets.
+  Cartesian products and powers use the product of the factor measures.
 
   `S` may be any FlatPPL set: one-dimensional
   (e.g. `reals`, `interval(0, 1)`, `posreals`), a Cartesian power
@@ -628,7 +629,15 @@ The density of a composed measure is determined by the measure-algebra definitio
 
 - `weighted` / `logweighted` (from $\mathrm{d}\nu = \text{weight}\cdot\mathrm{d}M$): $\log\mathrm{densityof}(\mathrm{weighted}(w, M), x) = \log w(x) + \log\mathrm{densityof}(M, x)$, and $\log\mathrm{densityof}(\mathrm{logweighted}(\ell,\allowbreak M), x) = \ell(x) + \log\mathrm{densityof}(M, x)$, where $w$ and $\ell$ are a constant or a function of the variate.
 - `superpose` (measure addition): $\log\mathrm{densityof}(\mathrm{superpose}(M_1,\allowbreak \dots, M_k), x) = \mathrm{logsumexp}_k\, \log\mathrm{densityof}(M_k, x)$.
-  The summands require a common reference measure. For atoms `Dirac(value = c)`
+  The summands require a common reference measure. For
+  [`rotation(n)`](09-standard-modules.md#rotation) and
+  [`orthonormal(n, n)`](09-standard-modules.md#orthonormal) together,
+  the reference is normalized Haar measure on $O(n)$. Densities relative to
+  $SO(n)$ acquire a factor of two on proper rotations and vanish on reflections.
+  Engines refuse density evaluation if they cannot establish a common
+  reference and convert each density to it.
+
+  For atoms `Dirac(value = c)`
   on a finite set $C$ and measures with densities relative to $\lambda=$ `Lebesgue(S)`,
   the reference is $\lambda+\sum_{c\in C}\delta_c$.
   At $c\in C$, let $a=\lambda(\{c\})$. The atom $\delta_c$ has density
