@@ -1199,7 +1199,8 @@ R = g.from_euler_zyx(0.4, 0.7, 0.2)
 ```
 
 Coordinates are right-handed and angles are in radians.
-Scalars are real. Unless specified otherwise, vectors lie in $\mathbb R^3$.
+Conversion inputs have finite real components. Vectors are one-dimensional
+arrays of length three unless specified otherwise.
 A rotation $R\in SO(3)$ acts on column vectors by $v\mapsto Rv$.
 
 #### Coordinates and directions
@@ -1219,7 +1220,7 @@ $d(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$.
 | `direction_from_cosine` | `z`, `phi` | $d(\arccos z,\phi)$ | $-1\le z\le1$, real |
 | `angles_from_direction` | `v` | Record `theta`, `phi` for $v/\lVert v\rVert$ | nonzero vector |
 | `spherical_to_cartesian` | `r`, `theta`, `phi` | $r\,d(\theta,\phi)$ | $r\ge0$, polar angle, real |
-| `cartesian_to_spherical` | `v` | Record `radius`, `theta`, `phi` with radius $\lVert v\rVert$ | vector |
+| `cartesian_to_spherical` | `v` | Record `r`, `theta`, `phi` with $r=\lVert v\rVert$ | vector |
 | `stereographic_to_direction` | `u` | $(2u,1-s)/(1+s)$ where $s=u^\top u$ | $u\in\mathbb R^2$ |
 | `direction_to_stereographic` | `v` | Two-vector $(x,y)/(1+z)$ | unit vector, $z\ne-1$ |
 
