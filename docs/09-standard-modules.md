@@ -1191,14 +1191,85 @@ Terms with a zero numerator contribute zero ([Cover & Thomas (2006)](17-referenc
 
 ### Module `geometry`
 
-The `geometry` standard module provides coordinate conversions and rotations
-in three dimensions.
+The `geometry` standard module provides geometric value sets in arbitrary
+dimensions and coordinate conversions in three dimensions.
 
 ```flatppl
 g = standard_module("geometry", "0.1")
 R = g.from_euler_zyz(0.4, 0.7, 0.2)
 v = R * [0.0, 0.0, 1.0]
 ```
+
+#### <a id="geometry-sets"></a>Value sets
+
+The following constructors take positive integer dimensions, with $k\le n$.
+The table gives the free dimension $d$ and the reference measure
+[`Lebesgue(S)`](06-measure-algebra.md#lebesgue) on each set $S$.
+
+| Set | Members | $d$ | Reference measure |
+|---|---|---|---|
+| `unitvector(n)`<a id="unitvector"></a> | Real unit $n$-vectors | $n-1$ | Surface area |
+| `unitball(n)`<a id="unitball"></a> | Real $n$-vectors of norm at most one | $n$ | Euclidean volume |
+| `rotation(n)`<a id="rotation"></a> | Real orthogonal $n\times n$ matrices of determinant $+1$ | $n(n-1)/2$ | Normalized Haar measure on $SO(n)$ |
+| `orthonormal(n, k)`<a id="orthonormal"></a> | Real $n\times k$ matrices $X$ with $X^\top X=I_k$ | $nk-k(k+1)/2$ | Probability measure invariant under left multiplication by orthogonal matrices |
+
+Write $V_n=\pi^{n/2}/\Gamma(1+n/2)$ and $A_n=nV_n$.
+The ball has volume $V_n$ and the sphere has area $A_n$.
+In particular, `unitvector(1)` gives each sign mass one.
+A square frame admits both orientations, each with probability $1/2$.
+
+```flatppl
+g = standard_module("geometry", "0.1")
+direction ~ Uniform(g.unitvector(3))
+orientation ~ Uniform(g.rotation(3))
+frame = elementof(g.orthonormal(4, 2))
+```
+
+[`Uniform`](08-distributions.md#uniform) normalizes the reference measure.
+For example, `direction` has density $1/(4\pi)$ with respect to surface
+area. Expressing it in polar angles gives density $\sin\theta/(4\pi)$
+with respect to $d\theta\,d\phi$.
+
+#### <a id="geometry-charts"></a>Standard unconstraining charts
+
+The [standard charts](03-value-types.md#sec:standard-charts) below apply
+for $d>0$. They may omit sets of reference measure zero.
+For vectors write $r^2=u^\top u$. For `unitvector(n)` use stereographic
+coordinates, omitting the pole $-e_n$,
+$$
+T(u)=\frac{(2u,1-r^2)}{1+r^2},\qquad
+u=\frac{x_{1:n-1}}{1+x_n},\qquad
+L(u)=(n-1)\log\frac{2}{1+r^2}.
+$$
+For `unitball(n)` use
+$$
+T(u)=\frac{u}{\sqrt{1+r^2}},\qquad
+u=\frac{x}{\sqrt{1-x^\top x}},\qquad
+L(u)=-\frac{n+2}{2}\log(1+r^2).
+$$
+
+For `rotation(n)` take $k=n$. For rotations and frames with $k<n$,
+let $E$ contain the first $k$ columns of $I_n$. Form a skew-symmetric
+matrix $A$ by filling the strictly lower triangle in the first $k$
+columns in row order from $u$. Its trailing $(n-k)\times(n-k)$ block
+is zero. For `rotation(3)` use $(A_{21},A_{31},A_{32})=(u_3,-u_2,u_1)$
+to match the Rodrigues vector. The Cayley chart gives
+$$
+X=T(u)=(2(I_n-A)^{-1}-I_n)E,\qquad
+L(u)=d\log 2-(n-1)\log\lvert\det(I_n-A)\rvert
+-\sum_{m=\max(2,n-k+1)}^n\log A_m.
+$$
+Where $H=(I_k+E^\top X)^{-1}$ exists, the upper left $k\times k$
+block of $A$ is $H^\top-H$. The lower left block consists of the
+last $n-k$ rows of $XH$. This recovers all free entries.
+
+For `orthonormal(n, n)` use the same construction in row order.
+Set $t=1+u_1\ne 0$, use $A_{21}=\log|t|$, multiply the last column
+of $X$ by $\operatorname{sign}(t)$ and add $-\log|t|-\log 2$ to $L$.
+To invert a frame $Y$, multiply its last column by $s=\det Y$ before
+the Cayley inverse, then recover $u_1=s\exp(A_{21})-1$.
+
+#### Conventions for conversions
 
 Coordinates are right-handed. Angles are in radians. Rotations act on
 column vectors by left multiplication. A rotation matrix is a real

@@ -68,7 +68,7 @@ $$
 $$
 
 where $\lambda = \mathrm{Lebesgue}(\mathrm{support} = S)$ is the canonical
-continuous reference measure associated with $S$.
+reference measure associated with $S$.
 
 `Uniform(S)` is equivalent to `normalize(Lebesgue(S))`.
 
@@ -464,7 +464,7 @@ lower-triangular solve.
 
 <a id="wishart"></a>**`Wishart(nu, scale)`** — The [Wishart distribution](https://en.wikipedia.org/wiki/Wishart_distribution), a distribution over $n \times n$ positive-definite matrices.
 
-Domain/Support: $n \times n$ matrices / positive-definite $n \times n$ matrices.
+Domain/Support: $n \times n$ matrices / [`posdef(n)`](03-value-types.md#posdef).
 
 Parameters:
 
@@ -483,7 +483,7 @@ where $\mathbf{V}$ is the scale matrix and $\Gamma_n$ is the multivariate gamma 
 
 <a id="inversewishart"></a>**`InverseWishart(nu, scale)`** — The [inverse Wishart distribution](https://en.wikipedia.org/wiki/Inverse-Wishart_distribution), a distribution over $n \times n$ positive-definite matrices.
 
-Domain/Support: $n \times n$ matrices / positive-definite $n \times n$ matrices.
+Domain/Support: $n \times n$ matrices / [`posdef(n)`](03-value-types.md#posdef).
 
 Parameters:
 
@@ -502,7 +502,7 @@ where $\mathbf{\Psi}$ is the scale matrix and $\Gamma_n$ is the multivariate gam
 
 <a id="lkj"></a>**`LKJ(n, eta)`** — The [LKJ distribution](https://en.wikipedia.org/wiki/Lewandowski-Kurowicka-Joe_distribution) (Lewandowski, Kurowicka, Joe) over $n \times n$ correlation matrices. Uniform over correlation matrices when $\eta = 1$; concentrates toward the identity as $\eta$ increases; favours correlation structure with large off-diagonal magnitude when $\eta < 1$.
 
-Domain/Support: $n \times n$ matrices / $n \times n$ correlation matrices (symmetric, positive definite, unit diagonal).
+Domain/Support: $n \times n$ matrices / [`corrmatrix(n)`](03-value-types.md#corrmatrix).
 
 Parameters:
 
@@ -523,7 +523,7 @@ where $B(\cdot, \cdot)$ is the beta function. At $\eta = 1$, $\det(\mathbf{C})^{
 
 <a id="lkjcholesky"></a>**`LKJCholesky(n, eta)`** — The lower-triangular Cholesky-factor form of the [LKJ distribution](https://en.wikipedia.org/wiki/Lewandowski-Kurowicka-Joe_distribution). Variates are $n \times n$ lower-triangular matrices with positive diagonal entries.
 
-Domain/Support: $n \times n$ matrices / lower-triangular $n \times n$ matrices with positive diagonal and unit-norm rows.
+Domain/Support: $n \times n$ matrices / [`corrcholesky(n)`](03-value-types.md#corrcholesky).
 
 Parameters:
 

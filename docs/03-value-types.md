@@ -259,6 +259,31 @@ $\mathbb{R}^n$ restricted to that set.
 zero, $\{x \in \mathbb{R}^n : \sum_i x_i = 0\}$. `Lebesgue(support = zerosum(n))` is the
 coordinate Lebesgue measure of the $n{-}1$ free coordinates, as for `stdsimplex(n)`.
 
+**Positive ordered vectors.** For a positive integer $n$,
+`posordered(n)`<a id="posordered"></a> restricts
+[`ordered(n)`](#ordered) to $x_1 > 0$, with the same reference measure.
+
+**Matrix sets.** For a positive integer $n$, the following sets contain real
+$n \times n$ matrices. [`Lebesgue`](06-measure-algebra.md#lebesgue) uses the
+listed entries as coordinates, counting each free entry once.
+
+| Set | Members | Free entries |
+|---|---|---|
+| `posdef(n)`<a id="posdef"></a> | Symmetric positive definite matrices | Lower triangle including the diagonal |
+| `corrmatrix(n)`<a id="corrmatrix"></a> | Members of `posdef(n)` with unit diagonal | Strict lower triangle |
+| `corrcholesky(n)`<a id="corrcholesky"></a> | Lower triangular matrices with positive diagonal and unit row norms | Strict lower triangle |
+
+Write $V_j = \pi^{j/2}/\Gamma(1+j/2)$ for the volume of the Euclidean unit
+$j$-ball, with $V_0 = 1$. The volume of `corrcholesky(n)` is
+$\prod_{i=2}^n V_{i-1}$, since each row ranges over a ball. The map
+$B \mapsto BB^\top$ onto `corrmatrix(n)` has Jacobian
+$\prod_{i=1}^n B_{ii}^{n-i}$ in these coordinates. The volume of
+`corrmatrix(n)` is $\prod_{i=2}^n (V_{n-1}/V_{n-i})$.
+For $n=1$ both sets consist of the unit matrix with mass one.
+
+The [`geometry` module](09-standard-modules.md#geometry-sets) provides sets
+of directions, points in a ball, rotations and orthonormal frames.
+
 `relabel` applies to set products in the same way as to measures
 (see [interface adaptation](04-design.md#interface-adaptation)).
 
@@ -273,9 +298,11 @@ Note: `valueset` is a low-level language construct used when lowering `functiono
 
 #### <a id="sec:standard-charts"></a>Standard unconstraining charts
 
-Standard charts map $u \in \mathbb{R}^d$ to finite relative-interior values $x = T(u)$.
-Their provision is optional. Inference methods may use other charts.
-The forward log-volume $L(u)$ uses [coordinate Lebesgue measure](06-measure-algebra.md#lebesgue)
+Standard charts map $u \in \mathbb{R}^d$ to finite members $x = T(u)$
+of the set. A chart may exclude specified sets of measure zero in the
+unconstrained coordinates or in the target reference measure.
+Standard charts are optional. Inference methods may use other charts.
+The forward log-volume $L(u)$ uses [the set's reference measure](06-measure-algebra.md#lebesgue)
 and the [bijection convention](06-measure-algebra.md#bijection), giving the unconstrained
 log-density $\log p(T(u)) + L(u)$. Write $\sigma(u) = 1/(1 + e^{-u})$ and
 $\operatorname{logit}(p) = \log(p/(1-p))$.
@@ -304,11 +331,37 @@ $$
 L(u) = \sum_{i=1}^{n-1}\bigl[\log v_i + (n-i)\log(1-v_i)\bigr].
 $$
 
+For [`posordered(n)`](#posordered), take $x_0=0$ and $x_i=x_{i-1}+e^{u_i}$
+for $1\le i\le n$. Then $u_i=\log(x_i-x_{i-1})$ and $L(u)=\sum_i u_i$.
+
+The matrix charts take one coordinate per free entry in row order.
+For [`posdef(n)`](#posdef), form a lower triangular matrix $B$ with
+$B_{ii}=\exp(u_{ii})$ and $B_{ij}=u_{ij}$ for $j<i$. Then
+$$
+T(u)=BB^\top,\qquad L(u)=n\log 2+\sum_{i=1}^n (n+2-i)u_{ii}.
+$$
+The inverse takes the lower Cholesky factor and logs its diagonal.
+
+For [`corrcholesky(n)`](#corrcholesky) and [`corrmatrix(n)`](#corrmatrix),
+$n\ge 2$, set $r_{ij}=\prod_{h<j}\operatorname{sech}(u_{ih})$.
+Form the lower triangular matrix $B$ with $B_{ii}=r_{ii}$ and
+$B_{ij}=r_{ij}\tanh(u_{ij})$ for $j<i$. The two charts give
+$$
+\begin{aligned}
+T(u)&=B,       & L(u)&=\sum_{j<i}(i+1-j)\log\operatorname{sech}(u_{ij}),\\
+T(u)&=BB^\top, & L(u)&=\sum_{j<i}(n+1-j)\log\operatorname{sech}(u_{ij}),
+\end{aligned}
+$$
+respectively. In the second case recover $B$ by lower Cholesky factorization.
+In both cases $u_{ij}=\operatorname{asinh}(B_{ij}/\sqrt{\sum_{h=j+1}^{i}B_{ih}^2})$.
+
 [Cartesian powers](#cartpow) and [products](#cartprod) apply the component charts independently,
 preserving the array or record structure. Free dimensions and log-volumes add.
-No standard chart is specified for other sets. Boundary values and infinities
-have no finite unconstrained image. Clipping is an implementation policy, not
-part of these charts.
+See the [geometric charts](09-standard-modules.md#geometry-charts) for the
+sets in `geometry`. No standard chart is specified for other sets.
+Endpoints of intervals, simplex faces and the surface of a closed ball
+have no finite unconstrained image under their respective charts.
+Implementations may choose a clipping policy separately.
 
 ### Beyond values
 
