@@ -712,12 +712,9 @@ empty input `lany` is `false` and `lall` is `true`, the identities of `lor` and
 
 <a id="filter"></a>**`filter(pred, data, ...)`** — filters an array or table by a boolean predicate,
 retaining elements or rows for which `pred` returns `true`, in their original order.
-For element or row `i`, it calls `pred(data[i], ...)` with the corresponding
-elements or rows from additional inputs. These bind positionally or by name under the
-[additional argument rule](04-design.md#sec:special-variadic-arguments), before traversal.
-Array and table inputs have length one or the number of elements or rows in
-`data`, and scalars, records and tuples are held constant, as for
-[`scan`](04-design.md#sec:scan-inputs). `data` itself is
+For element or row `i`, it calls `pred(data[i], ...)`, where the
+[additional arguments](04-design.md#sec:special-variadic-arguments) are traversed
+together with `data` as for [`scan`](04-design.md#sec:scan-inputs). `data` itself is
 not expanded, and empty data produces an empty result.
 
   ```flatppl

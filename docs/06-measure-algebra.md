@@ -442,9 +442,7 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
   
   `kernel` takes the state first, followed by the remaining inputs, and returns
   a measure over states. All arguments after `init` bind positionally or by name
-  under `scan`'s [input traversal](04-design.md#sec:scan-inputs): at step `i`,
-  `kernel(state, ...)` receives the corresponding elements or rows of array and
-  table inputs, and constant inputs unchanged.
+  under `scan`'s [input traversal](04-design.md#sec:scan-inputs).
   The trajectory length is the resulting number of steps. The initial state
   `init` is not part of the trajectory.
 

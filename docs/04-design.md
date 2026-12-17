@@ -186,11 +186,9 @@ It belongs to the special operation: an ordinary call still uses either all posi
 or all keyword arguments. With additional arguments, auto-splatting does not apply:
 each argument binds one input whole.
 A named additional argument must not name a leading input, no input may be bound
-twice, and every required input must be bound. The right column shows the resulting call.
-For `scan` and `kscan`, at least one array or table input is required.
-For `filter`, `scan`, and `kscan`, `...` on the right denotes the corresponding
-elements or rows of array and table inputs, including repeated singleton inputs,
-and constant inputs unchanged.
+twice, and every input must be bound. The right column shows the resulting call.
+For `filter`, `scan`, and `kscan`, `...` on the right denotes the inputs of the
+current step under [input traversal](#sec:scan-inputs).
 
 | Operation | Called as |
 |---|---|
@@ -200,14 +198,14 @@ and constant inputs unchanged.
 | [`scan(f, init, ...)`](#reductions) | `f(acc, ...)` |
 | [`markovchain(kernel, init, n, ...)`](06-measure-algebra.md#markovchain) | `kernel(state, ...)` |
 | [`kscan(kernel, init, ...)`](06-measure-algebra.md#kscan) | `kernel(state, ...)` |
-| [`fchain(f1, f2, ...)(x, ...)`](#function-composition-and-annotation) | `f1(x, ...)`, then `f(y, ...)` for each later function `f` and previous result `y` |
-| [`kchain(K1, K2, ...)(x, ...)`](06-measure-algebra.md#kchain), [`jointchain(K1, K2, ...)(x, ...)`](06-measure-algebra.md#jointchain) | `K1(x, ...)`, then `K(y, ...)` for each later kernel `K` and fed value `y` |
+| [`fchain(f1, f2, f3)(x, ...)`](#function-composition-and-annotation) | `f1(x, ...)`, then `f2(y, ...)` and `f3(y, ...)` for each previous result `y` |
+| [`kchain(K1, K2, K3)(x, ...)`](06-measure-algebra.md#kchain), [`jointchain(K1, K2, K3)(x, ...)`](06-measure-algebra.md#jointchain) | `K1(x, ...)`, then `K2(y, ...)` and `K3(y, ...)` for each fed value `y` |
 
 For `step(state, drift, scale) = Normal(state + drift, scale)`, these forms are equivalent:
 
 ```flatppl
-A = markovchain(step, 0, 100, drift, scale)
-B = markovchain(step, 0, 100, drift = drift, scale = scale)
+A = markovchain(step, 0.0, 100, drift, scale)
+B = markovchain(step, 0.0, 100, drift = drift, scale = scale)
 ```
 
 Sequence inputs can likewise be named:
@@ -963,9 +961,9 @@ being operands of `broadcast` rather than arguments of `f`.
 **`reduce(f, xs)`** combines a non-empty vector or table using the binary
 associative deterministic function `f`. Each call `f(a, b)` combines two
 elements or partial results and returns the same type. For tables, the
-operands are records. A singleton input returns its sole element or row. The order of
-reduction is arbitrary and implementation may choose any reduction strategy and
-parallelism.
+operands are records. A singleton input returns its sole element or row. The grouping
+of the reduction is arbitrary, but the element order is kept. Implementations may
+choose any reduction strategy and parallelism.
 
 The form `reduce(f, xs, arg1, arg2, ...)` calls `f(a, b, arg1, arg2, ...)` as the reduction
 operation. It passes the [special variadic arguments](#sec:special-variadic-arguments)
@@ -975,8 +973,8 @@ arguments.
 
 **`scan(f, init, ...)`** is a left scan with initial accumulator `init`.
 The function `f` takes the accumulator first, followed by the remaining inputs.
-At step `i`, `f(acc, ...)` receives the corresponding elements or rows of array
-and table inputs, and constant inputs unchanged. It returns the new accumulator,
+At each step, `f(acc, ...)` receives the inputs of that step under
+[input traversal](#sec:scan-inputs). It returns the new accumulator,
 of the same type as `init`.
 The result contains the accumulator after every step, excluding `init`, or
 is empty when there are no steps. `f` must be deterministic.
