@@ -446,6 +446,10 @@ placeholder (see [reification boundaries](04-design.md#sec:functionof)).
 and `only` are recognized before `Name` and cannot be used as bindings. The
 top-level binding names `inputs` and `outputs` are reserved for the
 [determinization signature](13-determinization.md#sec:determinization-signature).
+The [module metadata proposal](04-design.md#sec:module-metadata) reserves
+`module_metadata` at module scope. The grammar parses `module_metadata = (...)`
+as a `Binding`. The proposal treats it as a literal declaration before name
+resolution and type inference.
 
 **Note on holes and placeholders.** The lexical rule for `Name` admits `_` (the hole
 used inside `fn(...)`) and trailing-underscore identifiers `_x_` (placeholders used
