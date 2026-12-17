@@ -13,8 +13,9 @@
 // index build (docs-app.js gathers raw blocks) and this module's ranking. The
 // canonical producer is buildIndexEntries() below, which OWNS these field names;
 // docs-app.js only attaches `.el` afterwards. Fields:
-//   text      {string}  indexed block text (PRE capped upstream)
+//   text      {string}  indexed block text
 //   heading   {string}  ' - '-joined ancestor heading path
+//   number    {string}  section number as printed, e.g. '6.4.1'
 //   sectionId {string}  anchor id of the owning section heading (groups rows)
 //   targetId  {string}  this block's own anchor id (result href + scroll target)
 //   isHeading {boolean} block is itself a heading
@@ -151,19 +152,23 @@
     } catch (e) { return null; }
   }
 
+  // Fuse discards short terms and interprets punctuation as commands. Keep
+  // single characters and code with standalone operators ("x ~ Normal") intact.
+  function isLiteralQuery(q) {
+    return /^.$/u.test(q) || /(?:^|\s)[^\p{L}\p{N}_\s]+(?=\s|$)/u.test(q);
+  }
+
+  function snippetTerms(query) {
+    if (isLiteralQuery(query)) return [query];
+    return sanitizeQuery(query).toLowerCase().split(' ').filter(function (t) { return t.length >= MIN_TERM_LEN; });
+  }
+
   // Clean, term-based snippet highlighter. Highlights the user's actual query
   // terms (case-insensitive whole substrings) rather than Fuse's per-character
   // fuzzy indices, which scatter staccato single-letter <mark>s across the text.
   // Builds a ~200-char window anchored on the densest match cluster and returns
   // escaped HTML with <mark> spans and … ellipses. If no term occurs literally,
   // returns the head of the text (still useful context). Original case is kept.
-  // snippetTerms returns the lowercased query terms (>= MIN_TERM_LEN) that buildSnippet highlights.
-  // Exported so a caller rendering many rows can compute the terms ONCE and pass
-  // them into buildSnippet instead of re-sanitizing the same query per row.
-  function snippetTerms(query) {
-    return sanitizeQuery(query).toLowerCase().split(' ').filter(function (t) { return t.length >= MIN_TERM_LEN; });
-  }
-
   function buildSnippet(text, query, radius, terms) {
     text = text == null ? '' : String(text);
     if (typeof radius !== 'number') radius = RADIUS;
@@ -439,9 +444,8 @@
   }
 
   // Build the search index entries from an ordered list of raw blocks. Pure: no
-  // DOM. The DOM walk in docs-app.js gathers blocks (assigning anchor ids and
-  // capping PRE text) and calls this; it then attaches each entry's `.el` by
-  // index. This is the canonical producer of the SearchItem shape (see typedef).
+  // DOM. The DOM walk in docs-app.js assigns anchor ids and attaches elements
+  // by index. This is the canonical producer of the SearchItem shape.
   //
   // `blocks` is in document order, each: { id, text, isHeading, level, isTable }
   // (`level` is the 1-6 heading level, 0 for non-headings). Returns SearchItems
@@ -455,10 +459,6 @@
     function headingPath() {
       return stack.slice(1).filter(Boolean).map(function (h) { return h.text; }).join(' - ');
     }
-    function sectionId() {
-      var h = stack.slice(1).reverse().find(function (x) { return x && x.id; });
-      return h ? h.id : '';
-    }
     var out = [];
     for (var b = 0; b < blocks.length; b++) {
       var blk = blocks[b] || {};
@@ -468,16 +468,18 @@
         // see normalizeHeadingText) so paths read well and demote-prefix matching
         // stays reliable even when a caller passes raw heading text carrying the
         // source's section number, newlines/indentation, or trailing anchor #(s).
-        stack[level] = { id: blk.id || '', text: normalizeHeadingText(blk.text) };
+        stack[level] = { id: blk.id || '', number: blk.number, text: normalizeHeadingText(blk.text) };
         for (var j = level + 1; j <= 6; j++) stack[j] = null;
       }
+      var section = stack.slice(1).reverse().find(function (h) { return h && h.id; });
       out.push({
         // A heading row stores its NORMALIZED title so the snippet matches the
         // clean heading-path span (no leading section number / trailing #).
         // Body blocks keep their raw text for snippet context.
         text: blk.isHeading ? normalizeHeadingText(blk.text) : blk.text,
         heading: headingPath(),
-        sectionId: sectionId(),
+        sectionId: section ? section.id : '',
+        number: section && section.number || '',
         targetId: blk.id,
         isHeading: !!blk.isHeading,
         isTable: !!blk.isTable
@@ -564,6 +566,113 @@
     return deduped.slice(0, maxResults);
   }
 
+  // Names in the language can differ only by case. Reference names and
+  // section numbers must survive Fuse's candidate limit and section grouping.
+  function matchingDefinitions(definitions, query) {
+    var kind = query.match(/\s+(distribution|function)s?$/i);
+    var term = kind ? query.slice(0, kind.index) : query;
+    var compact = term.replace(/\s+/g, '');
+    var lower = compact.toLowerCase();
+    var words = term.toLowerCase().split(' ');
+    var matches = [];
+    definitions.forEach(function (def) {
+      if (kind && def.kind !== kind[1].toLowerCase()) return;
+      var name = def.name.toLowerCase();
+      var rank;
+      if (def.name === compact) rank = 0;
+      else if (name === lower) rank = 1;
+      else if (lower.includes('(') && def.signature.replace(/\s+/g, '').toLowerCase().startsWith(lower)) rank = 2;
+      else if (words.length > 1 && words[0] === name) {
+        var params = def.signature.toLowerCase().split(/\W+/);
+        if (!words.every(function (w) { return params.includes(w); })) return;
+        rank = 2;
+      } else if (lower.length >= 3 && (name.startsWith(lower) || name.endsWith(lower))) {
+        rank = def.name.startsWith(compact) || def.name.endsWith(compact) ? 3 : 4;
+      } else return;
+      matches.push({ def: def, rank: rank });
+    });
+    matches.sort(function (a, b) { return a.rank - b.rank || a.def.name.length - b.def.name.length; });
+    return matches.map(function (r) { return r.def; });
+  }
+
+  function searchGroups(opts) {
+    var q = opts.rawQuery.trim().replace(/\s+/g, ' ');
+    var limit = opts.maxResults || 40;
+    var groups = { Definitions: [], Sections: [], Mentions: [] };
+    if (!q) return groups;
+    var section = q.match(/^§?\s*(\d+(?:\.\d+)*)\.?$/);
+    if (section) {
+      groups.Sections = opts.index.filter(function (e) { return e.isHeading && e.number === section[1]; });
+      if (groups.Sections.length || q.startsWith('§')) return groups;
+    }
+
+    // Prefer prose spelling out the exact operator over incidental code uses.
+    var word = wholeWordRegex(q);
+    if (isLiteralQuery(q)) {
+      var hits = opts.index.filter(function (e) { return word ? word.test(e.text) : e.text.includes(q); });
+      var exact = hits.filter(function (e) { return e.symbols && e.symbols.includes(q); });
+      var syntax = exact.filter(function (e) { return e.sectionId === 'supported-constructs'; });
+      var seen = new Set();
+      groups.Mentions = syntax.concat(exact, hits).filter(function (e) {
+        var id = e.sectionId || e.targetId;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      }).slice(0, limit);
+      return groups;
+    }
+
+    var lower = q.toLowerCase();
+    groups.Definitions = matchingDefinitions(opts.definitions, q).slice(0, Math.min(5, limit));
+    groups.Sections = opts.index.filter(function (e) {
+      return e.isHeading && e.number && (word ? word.test(e.text) : e.text.toLowerCase().includes(lower));
+    }).sort(function (a, b) {
+      return Number(b.text.toLowerCase() === lower) - Number(a.text.toLowerCase() === lower);
+    }).slice(0, Math.min(8, limit - groups.Definitions.length));
+
+    var targets = new Set(groups.Definitions.map(function (def) { return def.targetId; }));
+    var blocks = new Set(groups.Definitions.map(function (def) { return def.blockId; }));
+    var sections = new Set(groups.Sections.map(function (e) { return e.sectionId; }));
+    var results = computeResults(opts).filter(function (r) {
+      var e = r.item;
+      return !e.isHeading && !sections.has(e.sectionId) && !blocks.has(e.targetId) &&
+        !targets.has(e.referenceId);
+    });
+    // Fuzzy matches help recover misspellings, but filling the list with
+    // unrelated prose obscures exact hits, especially for short names.
+    var terms = lower.split(' ');
+    var literal = results.filter(function (r) {
+      var text = r.item.text.toLowerCase();
+      return terms.every(function (term) { return text.includes(term); });
+    });
+    // When the definition is already visible, show uses of the name before
+    // mapping tables and incidental matches inside longer identifiers.
+    if (word && groups.Definitions.length) {
+      var uses = literal.filter(function (r) { return word.test(r.item.text); });
+      if (uses.length) literal = uses;
+      var spelling = new RegExp(word.source, 'u');
+      literal.sort(function (a, b) {
+        return Number(!!a.item.isTable) - Number(!!b.item.isTable) ||
+          Number(spelling.test(b.item.text)) - Number(spelling.test(a.item.text));
+      });
+    }
+    if (literal.length || groups.Definitions.length || groups.Sections.length) {
+      results = literal;
+    } else if (opts.fuseNames && looksLikeIdentifier(q)) {
+      // For a typo, prefer the nearest complete name over a longer prefix
+      // with the same edit distance.
+      var guesses = opts.fuseNames.search(q);
+      guesses.sort(function (a, b) {
+        return a.score - b.score || Math.abs(a.item.name.length - q.length) - Math.abs(b.item.name.length - q.length);
+      });
+      groups.Definitions = guesses.slice(0, Math.min(3, limit)).map(function (r) { return r.item; });
+      if (groups.Definitions.length) results = [];
+    }
+    groups.Mentions = results.slice(0, limit - groups.Definitions.length - groups.Sections.length)
+      .map(function (r) { return r.item; });
+    return groups;
+  }
+
   return {
     __loaded: true,
     searchFuseOptions: searchFuseOptions,
@@ -580,6 +689,7 @@
     normalizeHeadingText: normalizeHeadingText,
     buildIndexEntries: buildIndexEntries,
     attachElements: attachElements,
+    searchGroups: searchGroups,
     computeResults: computeResults
   };
 });

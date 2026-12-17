@@ -36,7 +36,7 @@ representation is unobservable. String-labeled models therefore still run on num
 and accelerator backends. Strings are the natural carrier for categorical labels (see
 [finite sets](#sets) and [`ksuperpose`](06-measure-algebra.md#ksuperpose)).
 
-**Scalar value categories and sets.** FlatPPL distinguishes boolean, integer, real, complex, and string scalar values operationally. In particular, conditionals and logical operators require boolean values. However, the predefined value sets satisfy the canonical inclusions `booleans` $\subset$ `integers` $\subset$ `reals`, and there is a canonical embedding of `reals` into `complexes`. Arithmetic may use these canonical embeddings implicitly where specified by the language.
+**Scalar value categories and sets.** FlatPPL distinguishes boolean, integer, real, complex, and string scalar values operationally. In particular, conditionals and logical operators require boolean values. However, the predefined value sets satisfy the canonical inclusions `booleans` $\subset$ `integers` $\subset$ `reals`, and there is a canonical embedding of `reals` into `complexes`. Arithmetic may use these canonical embeddings implicitly where specified by the language. A real value `x` is not an element of `integers` automatically when of integral value, but must pass through an `integer(x)` call first.
 
 ### Predefined constants
 
@@ -203,10 +203,8 @@ to such records via `record(t)`.
 
 `lengthof(t)` returns the number of table rows.
 
-**Broadcasting.** When a table is passed to `broadcast`, it is traversed row-wise and each
-row treated as a record passed to the function used in the broadcast. See
-[broadcasting](04-design.md#sec:broadcasting) for the result shape when that function
-returns a record.
+**Broadcasting.** `broadcast` traverses a table row-wise; see
+[broadcasting](04-design.md#sec:broadcasting).
 
 **Data carriers by model shape.** FlatPPL uses ordinary values as data carriers:
 

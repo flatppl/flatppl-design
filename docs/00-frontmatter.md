@@ -1,6 +1,6 @@
 ---
 author:
-  - name: "Benjamin Cox"
+  - name: "Jessica Cox"
     affiliation: "Max Planck Institute for Physics, Garching/Munich, Germany"
     email: "bcox@mpp.mpg.de"
   - name: "Oliver Schulz"

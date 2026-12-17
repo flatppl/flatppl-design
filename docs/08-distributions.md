@@ -25,6 +25,9 @@ statement w.r.t. `Lebesgue(support = S)` follows by restriction.
 
 **Note.** Probability distributions with user-defined densities may be constructed compositionally via `normalize(weighted(f, Lebesgue(S)))` — see [measure algebra](06-measure-algebra.md#sec:measure-algebra) for details.
 
+**Note.** The [Poisson processes](06-measure-algebra.md#poisson-processes) `PoissonProcess` and
+`BinnedPoissonProcess` return distributions and are specified in the measure algebra.
+
 
 ### Univariate continuous distributions
 
@@ -40,6 +43,7 @@ statement w.r.t. `Lebesgue(support = S)` follows by restriction.
 | [`Exponential`](#exponential) | `rate` | `reals` | `nonnegreals` |
 | [`Gamma`](#gamma) | `shape`, `rate` | `reals` | `nonnegreals` |
 | [`Weibull`](#weibull) | `shape`, `scale` | `reals` | `nonnegreals` |
+| [`Rayleigh`](#rayleigh) | `scale` | `reals` | `nonnegreals` |
 | [`Pareto`](#pareto) | `shape`, `scale` | `reals` | `interval(scale, inf)` |
 | [`InverseGamma`](#inversegamma) | `shape`, `scale` | `reals` | `posreals` |
 | [`Beta`](#beta) | `alpha`, `beta` | `reals` | `unitinterval` |
@@ -193,6 +197,18 @@ Density w.r.t. `Lebesgue(reals)`:
 
 $$\frac{k}{\lambda}\left(\frac{x}{\lambda}\right)^{k-1} e^{-(x/\lambda)^k} \quad \text{for } x \geq 0$$
 
+<a id="rayleigh"></a>**`Rayleigh(scale)`** — The [Rayleigh distribution](https://en.wikipedia.org/wiki/Rayleigh_distribution). `Rayleigh(scale)` is equivalent to `Weibull(2, scale * sqrt(2))`.
+
+Domain/Support: `reals`/`nonnegreals`.
+
+Parameters:
+
+- `scale = elementof(posreals)`: scale parameter $\sigma$.
+
+Density w.r.t. `Lebesgue(reals)`:
+
+$$\frac{x}{\sigma^2}\, e^{-x^2/(2\sigma^2)} \quad \text{for } x \geq 0$$
+
 <a id="pareto"></a>**`Pareto(shape, scale)`** — The [Pareto distribution](https://en.wikipedia.org/wiki/Pareto_distribution).
 
 Domain/Support: `reals`/`interval(scale, inf)`.
@@ -317,9 +333,9 @@ $$p_k \quad \text{for } k \in \{1, \ldots, n\}$$
 Categories are numbered starting from 1, consistent with FlatPPL's 1-based indexing convention.
 
 For a categorical over arbitrary values rather than integer indices, such as
-[string](03-value-types.md#sec:valuetypes) labels, superpose Diracs at those values:
-`ksuperpose(Dirac, p)(value = labels)`. Its variate ranges over `setof(labels)`, and
-simplex weights make it normalized (see
+[string](03-value-types.md#sec:valuetypes) labels, superpose Diracs at those values,
+one per weight: `ksuperpose(Dirac, p, value = labels)`. Its variate ranges over
+`setof(labels)`, and simplex weights make it normalized (see
 [`ksuperpose`](06-measure-algebra.md#ksuperpose)).
 
 <a id="categorical0"></a>**`Categorical0(p)`** — Zero-based variant of `Categorical`, with support $\{0, 1, \ldots, n-1\}$.
@@ -409,6 +425,7 @@ Density w.r.t. `Counting(integers)`:
 $$\frac{\lambda^k e^{-\lambda}}{k!} \quad \text{for } k \in \mathbb{N}_0$$
 
 At $\lambda = 0$, the distribution is the Dirac measure at $k = 0$.
+At $\lambda = +\infty$, the density is zero for every $k$.
 The parameter is called `rate` since `lambda` is a Python keyword.
 
 For natively binned models, `broadcast(Poisson, expected_counts)` produces an
@@ -562,57 +579,3 @@ The category count $k$ is the length of `p`; it must be a fixed-phase positive i
 Density w.r.t. `iid(Counting(integers), k)`:
 
 $$\frac{n!}{\prod_i x_i!} \prod_i p_i^{x_i} \quad \text{for } x_i \geq 0,\; \sum_i x_i = n$$
-
-### Composite distributions
-
-| Distribution | Parameters | Domain | Support |
-|---|---|---|---|
-| [`PoissonProcess`](#poissonprocess) | `intensity` | arrays/tables | arrays/tables |
-| [`BinnedPoissonProcess`](#binnedpoissonprocess) | `bins`, `intensity` | integer arrays | integer arrays |
-
-<a id="poissonprocess"></a>**`PoissonProcess(intensity)`** — The (inhomogeneous) [Poisson point process](https://en.wikipedia.org/wiki/Poisson_point_process), parameterized by an intensity measure. Variates are arrays (scalar points) or tables (record-valued points). The order of entries in the resulting array or table carries no semantic meaning (permutation-invariant).
-
-Domain/Support: arrays/tables.
-
-Parameters:
-
-- `intensity`: finite-mass measure or kernel over scalar or record-valued points.
-
-For a closed intensity measure $\mu$ with reference measure $\rho$, let
-$\Lambda = \mathrm{totalmass}(\mu)$ and
-$\lambda(t) = \mathrm{densityof}(\mu, t)$.
-The array or table stands in for the set of points, with multiplicities, so the
-density includes no permutation factor such as $k!$. Including the probability
-of the count, it is
-
-$$e^{-\Lambda}\prod_{i=1}^{k}\lambda(t_i).$$
-
-The empty product is one. For a kernel-valued intensity, this formula applies
-to each closed output measure.
-
-Given a normalized distribution `shape` and an expected count `n`, the intensity is
-constructed via `weighted(n, shape)`. Conversely, an intensity with positive finite mass decomposes as
-`totalmass(intensity)` (expected count) and `normalize(intensity)` (shape distribution).
-A zero intensity produces no events and has no normalized shape distribution.
-
-For binned models, see [`BinnedPoissonProcess`](#binnedpoissonprocess).
-
-**Note.** In particle physics, a likelihood based on a Poisson process is often called an extended likelihood.
-
-<a id="binnedpoissonprocess"></a>**`BinnedPoissonProcess(bins, intensity)`** — Binned Poisson process: the pushforward of a `PoissonProcess` through `bincounts`. Variates are integer count arrays (one count per bin).
-
-Domain/Support: integer arrays / integer arrays.
-
-Parameters:
-
-- `bins`: bin edges (vector) or record of bin edge vectors (multi-dimensional binning). Same format as for `bincounts`.
-- `intensity`: finite-mass measure or kernel over the underlying event space (scalar or record-valued), not the binned count space. See [`PoissonProcess`](#poissonprocess).
-
-At fixed bin values, `BinnedPoissonProcess(bins, intensity)` is equivalent to
-`pushfwd(fn(bincounts(bins, _)), PoissonProcess(intensity))` for scalar events.
-For record-valued events with fields matching the bin coordinates, use
-`pushfwd(fn(bincounts(bins, record(_))), PoissonProcess(intensity))`:
-`record` converts the event table to the record of equally-sized coordinate arrays
-required by `bincounts`.
-
-For natively binned models where expected counts per bin are computed directly, `broadcast(Poisson, expected_counts)` is the more natural form (see [`Poisson`](#poisson)).

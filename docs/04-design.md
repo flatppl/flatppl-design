@@ -92,7 +92,7 @@ built-ins to FlatPPL is therefore a non-breaking change.
 
 ### <a id="sec:calling-convention"></a>Calling conventions
 
-Nullary calls (`f()`) are not allowed.
+Nullary calls (`f()`) are not allowed. All inputs of an ordinary callable are required.
 
 All ordinary callables — built-in or user defined value functions, constructors or
 transition kernels —  accept arguments in two or three forms (denoted here in the
@@ -102,14 +102,14 @@ canonical syntax):
   to inputs by name, the order of the arguments is not relevant.
 
 - **Auto-splatting** (of records, table columns and tuples): Callables that do not accept
-  a lone positional argument, having two or more required inputs or keyword-only inputs,
+  a lone positional argument, having two or more inputs or keyword-only inputs,
   support auto-splatting. If such a callable is called with a single positional argument
   that is a record or table, that argument is decomposed into keyword arguments (record
   field names and values or table column names and columns). Field or column names that
   do not match the callable's argument names are a static error. If such a callable has
   ordered inputs and is called with a single positional argument that is a tuple, that
-  tuple is decomposed into positional arguments. Tuples with fewer elements than the
-  callable's required inputs, or more than its inputs, are a static error.
+  tuple is decomposed into positional arguments. A tuple whose length differs
+  from the number of inputs is a static error.
 
   Auto-splatting is shallow.
 
@@ -156,8 +156,8 @@ of which may or may not be significant. The total number of inputs is never zero
 - `weighted`, `logweighted`: Two distinguished inputs.
 - `aggregate`, `metricsum`: Three distinguished inputs.
 - `markovchain`, `kscan`: Three distinguished inputs.
-- `ksuperpose`: Two distinguished inputs (the kernel and the weight vector); the
-  resulting kernel is applied separately to the parameter family.
+- `ksuperpose`: Two distinguished inputs (the kernel and the weights), plus
+  named or unnamed inputs that match the inputs of that kernel, broadcast-fashion.
 
 A distinguished input has no name and so cannot be passed by keyword. The
 [measure combinators](06-measure-algebra.md#sec:measure-algebra) likewise take their
@@ -788,12 +788,19 @@ _tmp2 = elementof(anything)
 g = functionof(f(_tmp1, b, _tmp2), arg1 = _tmp1, arg2 = _tmp2)
 ```
 
+A `fn` body must not read a placeholder of an enclosing reification:
+`functionof(broadcast(fn(_ * _s_), _v_), s = _s_, v = _v_)` is a static error
+under the [placeholder scoping rule](#placeholders-and-holes), because
+`fn(...)` lowers to its own `functionof`.
+
 ### <a id="sec:broadcasting"></a>Broadcasting
 
 `broadcast(f_or_K, name = array, ...)` or
 `broadcast(f_or_K, array, ...)` maps a function or kernel elementwise over
-arrays (and row-wise over tables; see [tables](03-value-types.md#tables)).
-Keyword arguments bind inputs by name. If the callable has a declared
+arrays and row-wise over tables, each row reaching the callable as a record by the
+ordinary [calling convention](#sec:calling-convention); a table that is the only
+positional operand supplies its columns by name to a callable that does not accept a lone
+positional argument. Keyword arguments bind inputs by name. If the callable has a declared
 positional order, positional binding is also permitted.
 
 *Dot-syntax.* As a concise shorthand for `broadcast`, FlatPPL provides
@@ -881,7 +888,8 @@ vectorized stochastic model building.
 
 *Independence is explicit:* Kernel broadcast means independent elementwise lifting. It
 does not cover dependent sequential kernels, autoregressive chains, or coupled array
-structure. For those, use `jointchain` or `kchain` with explicit indexing.
+structure. For those, use [`markovchain`](06-measure-algebra.md#markovchain) or
+[`kscan`](06-measure-algebra.md#kscan), or `jointchain` or `kchain` with explicit indexing.
 
 *Collection arguments:* FlatPPL does not automatically insert leading or trailing
 dimensions for array arguments, unlike some other languages. It does, however,
@@ -913,8 +921,7 @@ iterated over but held constant while collection arguments are iterated over.
 If there are no collection arguments, `broadcast` behaves like a single
 function or kernel call.
 
-*Disallowed inputs:* Records and tuples are not allowed as operands of `broadcast`;
-a table row reaching the callable as a record is unaffected.
+*Disallowed inputs:* Records and tuples are not allowed as operands of `broadcast`.
 
 *Tuple-returning callables:* if `f` returns a tuple, `broadcast(f, ...)` returns a
 tuple of arrays (componentwise), not an array of tuples.
@@ -1336,8 +1343,7 @@ of two positions:
 - *Leading*: before a FlatPPL binding (only whitespace, newlines and
 `;` statement separators between).
 - *Trailing*: a single-line `% ...` after a binding's right-hand side,
-  before the next newline or `;` statement separator. Block `%%%` forms
-  must not be in trailing position.
+  on the same line. Block `%%%` forms must not be in trailing position.
 
 Each binding may carry at most one doc-comment (leading or trailing, not
 both). Two leading `% ...` lines on the same binding are an error — use

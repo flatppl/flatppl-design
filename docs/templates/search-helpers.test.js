@@ -901,6 +901,97 @@ test('computeResults over a real Fuse honors heading weight (#1) and multi-word 
   assert.ok(ids.indexOf('oneword') === -1, 'prior-only entry excluded — AND, not OR (#5)');
 });
 
+test('definition results preserve case, disambiguate by kind and keep overloads', () => {
+  const definitions = [
+    { name: 'Beta', kind: 'distribution', signature: 'Beta(alpha, beta)', targetId: 'beta' },
+    { name: 'beta', kind: 'function', signature: 'beta(a, b)', targetId: 'beta-function' },
+    { name: 'chebyshev', signature: 'chebyshev(n, x)', targetId: 'chebyshev-poly' },
+    { name: 'chebyshev', signature: 'chebyshev(u, v)', targetId: 'chebyshev-dist' },
+    { name: 'MvNormal', kind: 'distribution', signature: 'MvNormal(mu, cov)', targetId: 'mvnormal' },
+    { name: 'Normal', kind: 'distribution', signature: 'Normal(mu, sigma)', targetId: 'normal' },
+  ];
+  const ids = rawQuery => H.searchGroups({ rawQuery, definitions, index: [], fuse: fakeFuse([]) })
+    .Definitions.map(d => d.targetId);
+  assert.deepStrictEqual(ids('beta'), ['beta-function', 'beta']);
+  assert.deepStrictEqual(ids('Beta'), ['beta', 'beta-function']);
+  assert.deepStrictEqual(ids('beta distribution'), ['beta']);
+  assert.deepStrictEqual(ids('chebyshev'), ['chebyshev-poly', 'chebyshev-dist']);
+  assert.strictEqual(ids('normal distribution')[0], 'normal');
+  assert.strictEqual(ids('Normal mu')[0], 'normal');
+  assert.deepStrictEqual(ids('Normal(mu,sigma)'), ['normal']);
+});
+
+test('numbered sections resolve directly, including nested headings missing from the contents', () => {
+  const index = H.buildIndexEntries([
+    { id: 'example', number: '2.3', text: '2.3 A first example', isHeading: true, level: 2 },
+    { id: 'likelihood', number: '6.4.1', text: '6.4.1 Likelihood construction', isHeading: true, level: 3 },
+    { id: 'body', text: 'Likelihoods' },
+    { id: 'rules', number: '12.3', text: '12.3 Term-rewriting rules', isHeading: true, level: 2 }
+  ]);
+  assert.strictEqual(index[2].number, '6.4.1');
+  const find = rawQuery => H.searchGroups({ rawQuery, index }).Sections.map(e => e.targetId);
+  assert.deepStrictEqual(find('§2.3'), ['example']);
+  assert.deepStrictEqual(find('6.4.1'), ['likelihood']);
+  assert.deepStrictEqual(find('§ 6.4.1'), ['likelihood']);
+  assert.deepStrictEqual(find('§6.4.11'), []);
+});
+
+test('standalone operators are literal, highlight safely and prefer syntax to incidental examples', () => {
+  for (const rawQuery of ['~', '==', '!=', '||', '^', '<', '&&']) {
+    const text = 'x ' + rawQuery + ' y';
+    const index = [
+      { sectionId: 'example', text },
+      { sectionId: 'supported-constructs', symbols: [rawQuery], text },
+      { sectionId: 'example', text }
+    ];
+    const hits = H.searchGroups({ rawQuery, index }).Mentions;
+    assert.deepStrictEqual(hits, [index[1], index[0]]);
+    const expected = { '<': '&lt;', '&&': '&amp;&amp;' }[rawQuery] || rawQuery;
+    assert.strictEqual(H.buildSnippet(text, rawQuery), 'x <mark>' + expected + '</mark> y');
+  }
+});
+
+test('definitions, headings and mentions share a result budget and avoid duplicate links', () => {
+  const index = [
+    { text: 'Normal', sectionId: 'reference', referenceId: 'normal', targetId: 'row', isTable: true },
+    { text: 'Normal(mu, sigma)', sectionId: 'reference', targetId: 'body' },
+    { text: 'Normal models', sectionId: 'models', targetId: 'models', number: '2.3', isHeading: true },
+    { text: 'x'.repeat(500) + ' a ~ Normal(0, 1)', sectionId: 'examples', targetId: 'example' }
+  ];
+  const definitions = [{ name: 'Normal', signature: index[1].text, targetId: 'normal', blockId: 'body' }];
+  const opts = { rawQuery: 'Normal', definitions, index, fuse: fakeFuse([]) };
+  const groups = H.searchGroups(opts);
+  assert.deepStrictEqual(groups, { Definitions: definitions, Sections: [index[2]], Mentions: [index[3]] });
+  assert.deepStrictEqual(H.searchGroups({ ...opts, maxResults: 1 }).Sections, []);
+});
+
+test('literal code and math queries reach matches in the middle of long blocks', () => {
+  const index = [{ text: 'y ~ Normal(0, 1)' }, { text: 'a'.repeat(500) + '\nx ~ Normal(μ, σ)' }];
+  for (const rawQuery of ['x ~ Normal', 'μ']) {
+    assert.deepStrictEqual(H.searchGroups({ rawQuery, index }).Mentions, [index[1]]);
+    assert.ok(H.buildSnippet(index[1].text, rawQuery).includes('<mark>' + rawQuery + '</mark>'));
+  }
+});
+
+test('mentions favour uses with the requested spelling over profile mappings', () => {
+  const index = [
+    { sectionId: 'mapping', targetId: 'table', text: 'FlatPPL Normal', isTable: true },
+    { sectionId: 'prose', targetId: 'paragraph', text: 'a normal distribution' },
+    { sectionId: 'example', targetId: 'pre', text: 'x ~ Normal(0, 1)' }
+  ];
+  const definitions = [{ name: 'Normal', targetId: 'normal', signature: 'Normal(mu, sigma)' }];
+  const fuse = fakeFuse(index.map(item => ({ item, score: 0 })));
+  const { Mentions } = H.searchGroups({ rawQuery: 'Normal', index, definitions, fuse });
+  assert.deepStrictEqual(Mentions, [index[2], index[1], index[0]]);
+});
+
+test('a misspelt identifier prefers a similar complete name to a longer prefix', () => {
+  const definitions = [{ name: 'normalize' }, { name: 'Normal' }];
+  const fuseNames = fakeFuse(definitions.map(item => ({ item, score: 0.3 })));
+  const results = H.searchGroups({ rawQuery: 'Nromal', definitions, index: [], fuse: fakeFuse([]), fuseNames });
+  assert.strictEqual(results.Definitions[0].name, 'Normal');
+});
+
 test('buildSnippet returns empty string for empty text (T6)', () => {
   assert.strictEqual(H.buildSnippet('', 'kernel'), '');
   assert.strictEqual(H.buildSnippet(null, 'kernel'), '');

@@ -31,6 +31,11 @@ pixi run clean        # Remove build output
 
 The generated files are written to the `build/` directory.
 
+The HTML build also writes `definitions.json` for Playground help. Each
+case-sensitive name maps to a signature, a short description with inline
+TeX, and a Spec anchor (`targetId`). Standard module names qualify their
+members, for example `regression.PoissonLogGLM`.
+
 The HTML build needs the shared
 [`flatppl-theme`](https://github.com/flatppl/flatppl-theme) bundle, which is not
 committed here: `docs/templates/fetch-theme.js` puts it into
@@ -38,7 +43,7 @@ committed here: `docs/templates/fetch-theme.js` puts it into
 `FLATPPL_THEME_DIR`, otherwise `../flatppl-theme` when it exists — and is copied
 in unverified; an edit in that checkout reaches the site on the next build,
 since nothing watches it. Without one, the pinned release tarball is downloaded
-(tag `FLATPPL_THEME_REF`, default `v0.1.8`) and checked against its own
+(tag `FLATPPL_THEME_REF`, default `v0.1.17`) and checked against its own
 `manifest.json`. `FLATPPL_THEME_NO_SIBLING=1` ignores a sibling checkout, which
 is how to exercise the release path locally.
 

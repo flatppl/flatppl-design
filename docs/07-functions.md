@@ -154,6 +154,8 @@ producing n+2 edge points and n+1 bins (n-1 finite bins plus 2 overflow bins).
 |---|---|---|---|
 | [`get`](#get) | `container, selectors...` | element access or subset selection (1-based indices) | records, arrays, tables, tuples |
 | [`get0`](#get0) | `container, selectors...` | zero-based variant of `get` | records, arrays, tables, tuples |
+| [`scatter`](#scatter) | `values, size, selectors...` | array of zeros with `values` at the selected elements (1-based indices) | arrays |
+| [`scatter0`](#scatter0) | `values, size, selectors...` | zero-based variant of `scatter` | arrays |
 
 <a id="get"></a>**`get(container, selectors...)`** — unified element access and subset selection.
 `selectors` may be a single name or array of names, or a single or multiple integer
@@ -196,6 +198,31 @@ indices, or arrays of integer indices. Tuples use a single integer literal index
   Note that bracket indexing `xs[i]` is one-based and lowers to `get`, *not* to
   `get0`. The intended role of `get0` is to support term-rewriting to languages
   with zero-based indexing.
+
+<a id="scatter"></a>**`scatter(values, size, selectors...)`** — builds an array of shape `size` that holds
+`values` at the selected positions and zero everywhere else. `size` is a positive integer
+for a vector, or a vector of positive integers for an array with several axes. There is
+one selector per axis. A selector is an integer index (1-based), an array of integer
+indices, the keyword `all` for the entire axis, or the keyword `only` for the single
+element of an axis of length one.
+
+  ```flatppl
+  scatter(x, 5, 3)                        # [0.0, 0.0, x, 0.0, 0.0]
+  scatter([1.0, 2.0, 3.0], 4, [2, 4, 2])  # [0.0, 4.0, 0.0, 2.0]
+  scatter(c, [m, n], all, j)              # m-by-n matrix whose column j is c
+  ```
+
+  `values` supplies one element for each selected position: a scalar when every selector
+  is a single index, a vector when one selector is an index array or `all`, and an array
+  with one axis per such selector otherwise. A position that is selected more than once
+  holds the sum of the values placed there, as in the second example.
+
+  `scatter` is the transpose of [`get`](#get) with the same selectors:
+  `sum(scatter(values, size, selectors...) .* w)` equals
+  `sum(values .* get(w, selectors...))` for every array `w` of shape `size`.
+
+<a id="scatter0"></a>**`scatter0(values, size, selectors...)`** — zero-based variant of `scatter`. Behaves like
+`scatter` except that integer indices count from `0` instead of `1`.
 
 ### Array and table operations
 
@@ -409,8 +436,8 @@ These functions set-restrict or construct scalar values (see
 
 | Function | Arguments | Description | Domains |
 | --- | --- | --- | --- |
-| `boolean` | `x` | returns `x` when `x in booleans`, otherwise a static error | any scalar numeric |
-| `integer` | `x` | returns `x` when `x in integers`, otherwise a static error | any scalar numeric |
+| `boolean` | `x` | returns the boolean equal to `x` when `x` is 0 or 1, otherwise a static error | any scalar numeric |
+| `integer` | `x` | returns the integer equal to `x` when `x` has an integral value, otherwise a static error | any scalar numeric |
 | `real` | `x` | returns `x` for real `x`, $\mathrm{Re}(x)$ for complex `x` | any scalar numeric |
 | `complex` | `re`, `im` | $\mathrm{re} + i \cdot \mathrm{im}$ | `reals` |
 | `string` | `x` | identity on strings | `string` |
@@ -446,6 +473,9 @@ order.
 | `atanh` | `x` | $\operatorname{artanh}(x)$ | `interval(-1, 1)`, `complexes` |
 | `log1p` | `x` | $\ln(1 + x)$ | `interval(-1, inf)` |
 | `expm1` | `x` | $e^x - 1$ | `reals` |
+| `log1mexp` | `x` | $\ln(1 - e^x)$ | `interval(-inf, 0)` |
+| `softplus` | `x` | $\ln(1 + e^x)$ | `reals` |
+| `logaddexp` | `a`, `b` | $\ln(e^a + e^b)$ | `reals` |
 | `min` | `a`, `b` | $\min(a, b)$ | `reals` |
 | `max` | `a`, `b` | $\max(a, b)$ | `reals` |
 | `floor` | `x` | $\lfloor x \rfloor$ | `reals` |
@@ -465,7 +495,7 @@ order.
 For complex arguments, `log` and `sqrt` use the principal branch ($\arg(z) \in (-\pi, \pi]$).
 `pow` (see [operator-equivalent functions](#operator-equivalent-functions) below) extends via $z^w = e^{w \log z}$ (principal branch); either or both arguments may be complex.
 `logit` and `probit` evaluate to `-inf` at $p = 0$ and `inf` at $p = 1$.
-`log1p` evaluates to `-inf` at $x = -1$.
+`log1p` evaluates to `-inf` at $x = -1$, and `log1mexp` at $x = 0$.
 `atan2(0, 0)` returns `0`.
 
 ### Operator-equivalent functions
@@ -480,7 +510,7 @@ be passed as arguments to higher-order functions like `broadcast`, `reduce` and 
 |---|---|---|---|
 | `add` | `a`, `b` | `a + b` | scalars or arrays of same shape (real or complex) |
 | `sub` | `a`, `b` | `a - b` | scalars or arrays of same shape (real or complex) |
-| `mul` | `a`, `b` | `a * b` | scalars, matrix-matrix, matrix-vector, scalar-matrix, matrix-scalar, scalar-vector, vector-scalar, transposed-vector–vector, vector–transposed-vector, transposed-vector–matrix |
+| `mul` | `a`, `b` | `a * b` | scalars, matrix-matrix, matrix-vector, scalar-matrix, matrix-scalar, scalar-vector, vector-scalar, scalar–transposed-vector, transposed-vector–scalar, transposed-vector–vector, vector–transposed-vector, transposed-vector–matrix |
 | `divide` | `a`, `b` | `a / b` | scalars, array-scalar, transposed-vector–scalar (real or complex) |
 | `neg` | `x` | `-x` | scalars or arrays (real or complex) |
 | `pow` | `base`, `exponent` | `base ^ exponent` | scalars (real or complex; complex extension via principal branch, see above) |
@@ -554,7 +584,7 @@ passes — ensuring the invariant is always validated.
 | `self_outer` | `x` | $\mathbf{x} \cdot \mathbf{x}^\dagger$ (outer product) | vectors |
 | `cross` | `a`, `b` | $\mathbf{a} \times \mathbf{b}$ (vector cross product) | real or complex vectors with `lengthof(a) == lengthof(b) == 3` |
 | `diagmat` | `x` | $\mathrm{diag}(x_1, \ldots, x_n)$ | vectors |
-| `diag` | `A`, `k` | extracts the $k$th diagonal of $\mathbf{A}$ as a vector ($k=0$ for the main diagonal, $k>0$ for super-diagonals, $k<0$ for sub-diagonals); when called as `diag(A)`, `k` defaults to `0` | matrices, integer |
+| `diag` | `A`, `k` | extracts the $k$th diagonal of $\mathbf{A}$ as a vector ($k=0$ for the main diagonal, $k>0$ for super-diagonals, $k<0$ for sub-diagonals) | matrices, integer |
 | `quadform` | `A`, `x` | $\mathbf{x}^\dagger \mathbf{A} \mathbf{x}$ | square `A`, vector `x` |
 
 Matrix multiplication and addition use the standard `*` and `+` operators.
@@ -787,7 +817,7 @@ Data points outside all bins are ignored.
   ) # → array of size 4 x 3
   ```
 
-  **Bin intervals.** Given $n+1$ edges $x_1, x_2, \ldots, x_{n+1}$, bins are
+  **Bin intervals.** Each edge vector must be strictly increasing. Given $n+1$ edges $x_1, x_2, \ldots, x_{n+1}$, bins are
   left-closed and right-open $[x_i, x_{i+1})$ for $i \in \{1, \ldots, n-1\}$, except
   for the last bin which is also closed on the right $[x_n, x_{n+1}]$. This ensures
   that a value exactly at the upper boundary falls into the last bin.

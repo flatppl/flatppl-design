@@ -23,9 +23,9 @@ line breaks.
 
 `#` starts a line comment; `###` alone on a line opens a block comment
 closed by a matching `###` alone on a line. Both forms are discarded by
-the parser. Line comments are terminated by the next newline or `;`,
-whichever comes first. Block fences may have leading horizontal
-whitespace (so embedded FlatPPL inside an indented host block is fine).
+the parser. Line comments run to the end of the line. Block fences may
+have leading horizontal whitespace (so embedded FlatPPL inside an
+indented host block is fine).
 
 ```flatppl
 x = 3.14  # Inline comment.
@@ -45,8 +45,7 @@ but attach to bindings and survive into [FlatPIR](11-flatpir.md#intermediate-rep
 [Code documentation](04-design.md#sec:documentation); this section covers the
 surface lexical forms only.
 
-- **Single-line:** `%[<markup>]? <content>` runs to end of line or
-  to the next `;`, whichever comes first.
+- **Single-line:** `%[<markup>]? <content>` runs to the end of the line.
 - **Block:** `%%%[<markup>]?` alone on a line opens; a matching
   `%%%` alone on a line closes. Content is verbatim, line by line.
   Fence lines may have leading horizontal whitespace, which is ignored;
@@ -256,11 +255,16 @@ editors, can support it consistently.
 `flatppl` on a raw string, `flatppl(r"""<FlatPPL code>""")`, e.g.
 
 ```python
+from flatppl import flatppl
+
 model = flatppl(r"""
 mu = elementof(reals)
 x ~ Normal(mu = mu, sigma = 1)
 """)
 ```
+
+The call returns a FlatPPL module. Compilation requires a query module that
+declares [`inputs` and `outputs`](13-determinization.md#sec:determinization-signature).
 
 FlatPPL is not indentation-sensitive, so leading horizontal whitespace from an
 indented Python block does not affect the model.
@@ -275,9 +279,9 @@ x ~ Normal(mu = mu, sigma = 1)
 """
 ```
 
-
-Host data enters an embedded model only through the explicit input mechanisms
-(`external`, `load_data`, and parameterized `load_module`); embedded FlatPPL
+The host can supply data through `external`, `load_data`, or parameterized
+`load_module`. On each call, the host supplies values for the compiled
+function's `inputs`, including `elementof` parameters. Embedded FlatPPL
 does not capture host-language variables, and host string interpolation should
 not be used to splice values into a model, as that would bake constants into
 the graph instead of creating input nodes.
@@ -385,13 +389,13 @@ Newline         ::= LF | CR | CRLF
 StmtSep         ::= Newline | ";"
 
 (* Plain comments — discarded by the parser *)
-LineComment     ::= "#" { any character except newline or ";" }
+LineComment     ::= "#" { any character except newline }
 BlockComment    ::= HWS* "###" HWS* Newline
                     { any line whose trimmed content is not "###" }
                     HWS* "###" HWS* Newline
 
 (* Doc-comments — attached to bindings; see "Documentation" *)
-DocLine         ::= "%" MarkupTag? { any character except newline or ";" }
+DocLine         ::= "%" MarkupTag? { any character except newline }
 DocBlock        ::= HWS* "%%%" MarkupTag? HWS* Newline
                     DocBlockLine*
                     HWS* "%%%" HWS* Newline
@@ -429,13 +433,14 @@ rate = mu_sig * signal_yield +      # trailing operator continues the line
 
 **Note on `MixedArgs`.** Syntactically, any `Call` may use `MixedArgs` (one or more
 leading positional expressions followed by one or more keyword arguments). Semantically,
-only the special operations `functionof`, `kernelof`, `broadcast`, and `load_module`
-accept this shape; other callables must use `PositionalArgs` or `KeywordArgs`
-only. Among these, `functionof`, `kernelof`, and `load_module` take exactly
-one leading positional argument; only `broadcast` accepts multiple positional arguments
-before the keyword arguments. `functionof` and `kernelof` also accept `PositionalArgs`
-of two or more entries, where every entry after the first is a bare `Name` naming a
-module binding or a placeholder (see [reification boundaries](04-design.md#sec:functionof)).
+only the special operations `functionof`, `kernelof`, `broadcast`, `ksuperpose`, and
+`load_module` accept this shape; other callables must use `PositionalArgs` or
+`KeywordArgs` only. Among these, `functionof`, `kernelof`, and `load_module` take
+exactly one leading positional argument; `broadcast` and `ksuperpose` also accept
+positional arguments of the callable before the keyword arguments.
+`functionof` and `kernelof` also accept `PositionalArgs` of two or more entries,
+where every entry after the first is a bare `Name` naming a module binding or a
+placeholder (see [reification boundaries](04-design.md#sec:functionof)).
 
 **Note on reserved words.** The keywords `in`, `true`, `false`, `all`,
 and `only` are recognized before `Name` and cannot be used as bindings. The

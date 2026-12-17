@@ -8,18 +8,26 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-// Enough of a bundle for prepareTheme: the two shell fragments, the syntax map
-// and a stylesheet, plus a file in a subdirectory to exercise nested paths.
+// Enough of a bundle for prepareTheme: the shell fragments, the head metadata,
+// the 404 page, the syntax map and a stylesheet, plus a file in a subdirectory
+// to exercise nested paths.
 const SAMPLE_FILES = {
   "header.html":
     '<header class="site-header"><a href="https://github.com/flatppl">GitHub</a></header>\n',
   "footer.html": '<footer class="site-footer">FlatPPL</footer>\n',
+  "head-meta.html":
+    '<meta property="og:title" content="{{title}}">\n<meta name="description" content="{{description}}">\n'
+    + '<link rel="canonical" href="{{url}}">\n<meta property="og:image" content="{{image}}">\n',
+  "404.html":
+    '<html data-fp-active="{{active}}"><link rel="stylesheet" href="{{theme}}/tokens.css">'
+    + '<!-- flatppl-theme:header --><main></main><!-- flatppl-theme:footer --></html>\n',
   "syntax-map.json": `${JSON.stringify(
     {
       groups: [
         { cssVariable: "--syntax-keyword", pandocClasses: ["kw", "cf"] },
         { cssVariable: "--syntax-number", pandocClasses: ["dv"] },
       ],
+      neutral: { cssVariable: "--ink", pandocClasses: ["op"] },
     },
     null,
     2,

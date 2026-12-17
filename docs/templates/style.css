@@ -19,22 +19,9 @@
     --author-aff: var(--fp-text-muted);
     --anchor-color: var(--fp-text-faint);
     --th-bg: var(--fp-surface);
-    --syntax-red: var(--fp-syn-red);
-    --syntax-yellow: var(--fp-syn-yellow);
-    --syntax-green: var(--fp-syn-green);
-    --syntax-cyan: var(--fp-syn-cyan);
-    --syntax-blue: var(--fp-syn-blue);
-    --syntax-purple: var(--fp-syn-purple);
-    --syntax-comment: var(--fp-syn-comment);
 }
 
 /* ── Base ─────────────────────────────────────────────── */
-:focus-visible {
-    outline: 2px solid var(--link-color);
-    outline-offset: 3px;
-    border-radius: 4px;
-}
-
 body {
     margin: 0;
     padding: 0;
@@ -58,62 +45,6 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 }
 
 /* ── Sidebar ──────────────────────────────────────────── */
-#sidebar {
-    position: fixed;
-    top: var(--fp-header-h);
-    left: 0;
-    width: var(--fp-nav-width);
-    height: calc(100vh - var(--fp-header-h));
-    overflow-y: auto;
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--sidebar-border);
-    padding: 1em 0;
-    box-sizing: border-box;
-    z-index: 100;
-    display: flex;
-    flex-direction: column;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border-color) transparent;
-}
-
-#sidebar-title {
-    font-weight: 700;
-    font-size: 0.9em;
-    padding: 0 0 0.8em 0;
-    border-bottom: 1px solid var(--sidebar-border);
-    margin-bottom: 0.5em;
-    color: var(--heading-color);
-    line-height: 1.4;
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-}
-
-#sidebar-collapse {
-    background: none;
-    border: none;
-    border-left: 1px solid var(--sidebar-border);
-    cursor: pointer;
-    color: var(--sidebar-sub-text);
-    font-size: 1.1em;
-    line-height: 1;
-    padding: 0 0.6em;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    opacity: 0.6;
-    margin-left: 0.5em;
-}
-
-#sidebar-title-text {
-    padding: 0 0 0 1em;
-    flex: 1;
-}
-
-#sidebar-collapse:hover {
-    opacity: 1;
-}
-
 .sr-only {
     position: absolute;
     width: 1px;
@@ -127,24 +58,22 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 }
 
 #sidebar-search {
-    padding: 0 1em 0.6em 1em;
-    border-bottom: 1px solid var(--sidebar-border);
-    margin-bottom: 0.5em;
+    padding: 0.1rem 1rem 0.75rem;
 }
 
 #sidebar-search-trigger {
+    min-height: 36px;
     width: 100%;
     box-sizing: border-box;
     padding: 0.4em 0.6em;
     font-size: 0.85em;
     font-family: inherit;
-    color: var(--sidebar-sub-text);
+    color: var(--fp-text-faint);
     background: var(--bg-color);
-    border: 1px solid var(--sidebar-border);
-    border-radius: 4px;
+    border: 1px solid var(--fp-edge);
+    border-radius: var(--fp-radius-md);
     text-align: left;
     cursor: pointer;
-    opacity: 0.8;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -157,51 +86,12 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
     border-color: var(--sidebar-border);
     border-bottom-width: 1px;
     padding: 0.05em 0.35em;
-    opacity: 0.75;
+    color: inherit;
     flex-shrink: 0;
 }
 
 #sidebar-search-trigger:hover {
     border-color: var(--link-color);
-    opacity: 1;
-}
-
-#sidebar-nav {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    flex: 1;
-}
-
-#sidebar-nav>li {
-    border-top: 1px solid var(--border-light);
-}
-
-#sidebar-nav>li:first-child {
-    border-top: none;
-}
-
-#sidebar-nav>li>a {
-    display: block;
-    padding: 0.45em 1em;
-    color: var(--sidebar-link-text);
-    text-decoration: none;
-    font-size: 0.85em;
-    font-weight: 500;
-    line-height: 1.4;
-    border-left: 3px solid transparent;
-}
-
-#sidebar-nav>li>a:hover {
-    color: var(--link-color);
-    background: var(--sidebar-link-hover-bg);
-}
-
-#sidebar-nav>li>a.active {
-    color: var(--link-color);
-    border-left-color: var(--link-color);
-    background: var(--sidebar-active-bg);
-    font-weight: 600;
 }
 
 /* Dim section when a subsection within it is active.
@@ -209,6 +99,7 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
    showing both section and subsection highlighted, which is acceptable. */
 @supports selector(:has(*)) {
     #sidebar-nav>li:has(.sidebar-subsections a.active)>a.active {
+        border-left-color: transparent;
         background: transparent;
         font-weight: 500;
     }
@@ -226,6 +117,7 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 
 #sidebar-nav li.expanded>.sidebar-subsections {
     max-height: 100em;
+    margin-bottom: 0.55rem;
 }
 
 /* Search dialog */
@@ -271,8 +163,8 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 }
 
 #search-dialog-input::placeholder {
-    color: var(--sidebar-sub-text);
-    opacity: 0.8;
+    color: var(--fp-text-faint);
+    opacity: 1;
 }
 
 #search-dialog-results {
@@ -283,12 +175,22 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
     flex: 1;
 }
 
-#search-dialog-results>li {
+#search-dialog-results ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#search-dialog-results>li>.search-result-heading {
+    padding: 0.8rem 1rem 0.25rem;
+}
+
+#search-dialog-results li+li {
     border-top: 1px solid var(--border-light);
 }
 
-#search-dialog-results>li:first-child {
-    border-top: none;
+.search-result .search-result-heading {
+    margin-top: 0.25em;
 }
 
 #search-dialog-empty {
@@ -301,6 +203,7 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 
 .search-result {
     display: block;
+    overflow-wrap: anywhere;
     padding: 0.5em 1em;
     text-decoration: none;
     border-left: 3px solid transparent;
@@ -357,70 +260,14 @@ html { scroll-padding-top: calc(var(--fp-header-h) + 1rem); }
 }
 
 .sidebar-subsections li a {
-    display: block;
-    padding: 0.2em 1em 0.2em 2.2em;
+    padding: 0.27rem 0.5rem 0.27rem 1.65rem;
     color: var(--sidebar-sub-text);
-    text-decoration: none;
     font-size: 0.78em;
-    line-height: 1.4;
-    border-left: 3px solid transparent;
+    border-radius: var(--fp-radius-sm);
 }
 
-.sidebar-subsections li a:hover {
+.sidebar-subsections li a:is(:hover, .active) {
     color: var(--link-color);
-    background: var(--sidebar-link-hover-bg);
-}
-
-.sidebar-subsections li a.active {
-    color: var(--link-color);
-    border-left-color: var(--link-color);
-    background: var(--sidebar-active-bg);
-    font-weight: 600;
-}
-
-#sidebar-toggle {
-    position: fixed;
-    top: calc(var(--fp-header-h) + 0.5em);
-    left: 0.5em;
-    z-index: 200;
-    background: var(--sidebar-bg);
-    border: 1px solid var(--sidebar-border);
-    border-radius: 8px;
-    padding: 0.3em 0.6em;
-    font-size: 1.2em;
-    cursor: pointer;
-    color: var(--text-color);
-    opacity: 0.6;
-}
-
-#sidebar-toggle:hover {
-    opacity: 1;
-}
-
-#sidebar-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    background: rgba(0, 0, 0, 0.3);
-}
-
-/* ── Content ──────────────────────────────────────────── */
-#main-content {
-    /* max() keeps sidebar clearance on narrow viewports; centers on wide ones */
-    margin-left: max(var(--fp-nav-width), calc((100vw - var(--fp-col-width)) / 2));
-    max-width: var(--fp-col-width);
-    padding: 2em 2em 4em 3em;
-    overflow-wrap: break-word;
-}
-
-body.sidebar-hidden #sidebar {
-    transform: translateX(-100%);
-}
-
-body.sidebar-hidden #main-content {
-    margin-left: auto;
-    margin-right: auto;
 }
 
 /* ── Typography ───────────────────────────────────────── */
@@ -534,6 +381,22 @@ pre code {
     background: none;
     padding: 0;
     font-size: 0.85em;
+}
+
+/* The theme sets prose blocks to --fp-size-prose. Code inside them keeps its
+   size relative to --fp-size-base, as everywhere else on the page. */
+:is(p, li, dd, blockquote) code:not(pre code) {
+    font-size: calc(var(--fp-size-base) * 0.875);
+}
+
+:is(li, dd, blockquote) :is(pre, .code-wrapper, .table-wrapper) {
+    font-size: var(--fp-size-base);
+}
+
+/* These blocks have their own smaller size, so their code scales with it. */
+.source-revision code,
+#TOC code {
+    font-size: 0.875em;
 }
 
 /* Pandoc wraps syntax-highlighted pre in div.sourceCode; move chrome there
@@ -672,6 +535,11 @@ hr {
     padding-left: 0;
 }
 
+/* Navigation, not prose: keep the base size the theme gives prose list items. */
+#TOC li {
+    font-size: inherit;
+}
+
 #TOC a {
     color: var(--sidebar-link-text);
     text-decoration: none;
@@ -683,31 +551,34 @@ hr {
 }
 
 /* ── Download links ───────────────────────────────────── */
-.download-link {
-    display: inline-block;
-    background: var(--link-color);
-    color: #fff !important;
-    /* override link colour in both themes */
-    padding: 0.4em 1.1em;
-    border-radius: 2em;
+.paper-links {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1.05rem;
+}
+
+.paper-links .download-link {
+    display: inline-flex;
+    align-items: center;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: var(--fp-radius-md);
+    padding: 0.28rem 0.8rem;
     text-decoration: none;
-    font-weight: 500;
-    font-size: 0.9em;
-    margin-bottom: 1.5em;
-    margin-right: 0.5em;
+    color: var(--link-color);
 }
 
-.download-link:hover {
-    opacity: 0.88;
-}
-
-/* Dark mode: warm orange background needs dark text for sufficient contrast (≥4.5:1) */
-[data-theme="dark"] .download-link {
-    color: #1a1a1a !important;
+.paper-links .download-link:hover {
+    border-color: var(--link-color);
+    opacity: 1;
 }
 
 /* ── Heading anchors ──────────────────────────────────── */
-.source-revision {
+.paper-links .source-revision {
+    margin: 0 0 0 auto;
     color: var(--fp-text-muted);
     font-size: var(--fp-size-sm);
 }
@@ -752,14 +623,28 @@ h6:hover .heading-anchor {
     margin-bottom: 2em;
 }
 
+#title-block-header .title {
+    margin: 0 0 0.8rem;
+    padding: 0;
+    border: 0;
+}
+
+.byline {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.45rem;
+    margin-top: 1.25rem;
+}
+
 .abstract {
     background: var(--sidebar-bg);
-    border: 1px solid var(--sidebar-border);
-    border-radius: 12px;
-    padding: 1em 1.5em;
-    margin: 1.5em 0;
+    border-left: 3px solid var(--link-color);
+    padding: 1rem 1.35rem;
+    margin: 1.4rem 0;
     font-size: 0.95em;
 }
+
+.abstract p:last-child { margin-bottom: 0; }
 
 .abstract-title {
     font-weight: 700;
@@ -768,15 +653,13 @@ h6:hover .heading-anchor {
     color: var(--heading-color);
 }
 
-.author {
-    margin: 0.3em 0;
-}
-
 .author-name {
     font-weight: 600;
 }
 
 .author-affiliation {
+    display: inline-block;
+    text-wrap: balance;
     font-style: italic;
     color: var(--author-aff);
 }
@@ -847,164 +730,6 @@ section.footnotes ol {
     padding: 0.2em 0;
 }
 
-/* ── Syntax highlighting (One Dark, dark mode only) ───── */
-[data-theme="dark"] code span.al {
-    color: var(--syntax-red);
-    font-weight: bold;
-}
-
-/* Alert */
-[data-theme="dark"] code span.an {
-    color: var(--syntax-comment);
-}
-
-/* Annotation */
-[data-theme="dark"] code span.at {
-    color: var(--link-color);
-}
-
-/* Attribute */
-[data-theme="dark"] code span.bn {
-    color: var(--syntax-blue);
-}
-
-/* BaseN */
-[data-theme="dark"] code span.cf {
-    color: var(--link-color);
-}
-
-/* ControlFlow */
-[data-theme="dark"] code span.ch {
-    color: var(--syntax-green);
-}
-
-/* Char */
-[data-theme="dark"] code span.cn {
-    color: var(--syntax-comment);
-}
-
-/* Constant */
-[data-theme="dark"] code span.co {
-    color: var(--syntax-comment);
-    font-style: italic;
-}
-
-/* Comment */
-[data-theme="dark"] code span.cv {
-    color: var(--syntax-comment);
-}
-
-/* CommentVar */
-[data-theme="dark"] code span.do {
-    color: var(--syntax-comment);
-}
-
-/* Documentation */
-[data-theme="dark"] code span.dt {
-    color: var(--link-color);
-}
-
-/* DataType */
-[data-theme="dark"] code span.dv {
-    color: var(--syntax-blue);
-}
-
-/* DecVal */
-[data-theme="dark"] code span.er {
-    color: var(--syntax-red);
-}
-
-/* Error */
-[data-theme="dark"] code span.fl {
-    color: var(--syntax-blue);
-}
-
-/* Float */
-[data-theme="dark"] code span.fu {
-    color: var(--link-color);
-}
-
-/* Function */
-[data-theme="dark"] code span.in {
-    color: var(--syntax-comment);
-}
-
-/* Information */
-[data-theme="dark"] code span.kw {
-    color: var(--link-color);
-}
-
-/* Keyword */
-[data-theme="dark"] code span.op {
-    color: var(--syntax-cyan);
-}
-
-/* Operator */
-[data-theme="dark"] code span.ot {
-    color: var(--syntax-comment);
-}
-
-/* Other */
-[data-theme="dark"] code span.pp {
-    color: var(--syntax-comment);
-}
-
-/* Preprocessor */
-[data-theme="dark"] code span.sc {
-    color: var(--syntax-cyan);
-}
-
-/* SpecialChar */
-[data-theme="dark"] code span.ss {
-    color: var(--syntax-green);
-}
-
-/* SpecialString */
-[data-theme="dark"] code span.st {
-    color: var(--syntax-green);
-}
-
-/* String */
-[data-theme="dark"] code span.va {
-    color: var(--syntax-red);
-}
-
-/* Variable */
-[data-theme="dark"] code span.vs {
-    color: var(--syntax-green);
-}
-
-/* VerbatimString */
-[data-theme="dark"] code span.wa {
-    color: var(--syntax-comment);
-}
-
-/* Warning */
-
-/* ── FlatPPL semantic palette ─────────────────────────────
-   Scoped to code.flatppl, overriding BOTH the inline tango palette (which
-   governs light mode via `$styles.html()$`) and the shared One-Dark overrides
-   above (dark mode). Both base palettes collapse kernels/analysis/builtins/
-   keywords onto one colour and leave combinators (bu), higher-order (im) and
-   set-ctors (ex) unstyled, so the semantic categories are indistinguishable
-   without these rules. Colours come from the theme-aware --syntax-* vars
-   (defined for light in :root and for dark in [data-theme="dark"]), so one
-   un-gated rule set covers both themes and tracks the site palette. These
-   selectors (0,2,2) tie the shared dark rules and beat the tango rules, and
-   sit later in the file, so they win in both themes.
-   Mapping: dt=distribution kernels, bu=measure combinators, cf=analysis ops,
-   im=higher-order, ex=set constructors, cn=constants, do=doc-comments,
-   re=holes. (vs=predefined-sets, va=reserved, st/op/numbers keep their base
-   palette colours.) */
-code.flatppl span.dt { color: var(--syntax-yellow); }  /* distribution kernels */
-code.flatppl span.bu { color: var(--syntax-purple); }  /* measure combinators  */
-code.flatppl span.cf { color: var(--syntax-blue); }    /* analysis operations  */
-code.flatppl span.im { color: var(--syntax-cyan); }    /* higher-order         */
-code.flatppl span.ex { color: var(--syntax-green); }   /* set constructors     */
-code.flatppl span.cn { color: var(--syntax-red); }     /* constants            */
-code.flatppl span.do { color: var(--syntax-comment); font-style: italic; } /* doc-comments */
-code.flatppl span.re { color: var(--syntax-comment); } /* holes                */
-
 /* ── Print ────────────────────────────────────────────── */
 /* Keep the shared footer visible at the viewport edge without changing its
    cross-site dimensions or spacing. */
@@ -1017,6 +742,9 @@ code.flatppl span.re { color: var(--syntax-comment); } /* holes                *
 /* ── Auxiliary pages (page.html) ──────────────────────── */
 /* No sidebar: center the content column and the footer row. */
 body.aux-page #main-content {
+    max-width: var(--fp-col-width);
+    padding: 2em 2em 4em 3em;
+    overflow-wrap: break-word;
     margin-left: auto;
     margin-right: auto;
 }
@@ -1028,8 +756,6 @@ body.aux-page #main-content {
 
 @media print {
 
-    #sidebar,
-    #sidebar-toggle,
     .download-link,
     .fp-shell-header,
     .fp-shell-footer {
@@ -1053,51 +779,45 @@ body.aux-page #main-content {
     }
 }
 
-/* On wide screens, collapse btn (inside sidebar) handles closing;
-   toggle only shown as reopen button when sidebar is hidden */
-@media (min-width: 60em) {
-    #sidebar-toggle {
-        display: none;
+@media (max-width: 60em) {
+    body.aux-page #main-content { padding: 3.5em 1.2em 2em; }
+    #sidebar-search-trigger { min-height: 44px; }
+    .sidebar-subsections li a { padding-block: 0.55rem; }
+    .paper-links .download-link {
+        box-sizing: border-box;
+        padding: 0.45rem 0.8rem;
+        min-height: 44px;
     }
+    .abstract { padding: 0.95rem 1rem; }
+}
 
-    body.sidebar-hidden #sidebar-toggle {
-        display: block;
-        left: 0.5em;
-    }
+@media (max-width: 42rem) {
+    .byline { grid-template-columns: 1fr; gap: 0.95rem; }
+    .paper-links .source-revision { flex-basis: 100%; margin: 0.22rem 0 0; }
+    .paper-links { padding-bottom: 0.8rem; }
+}
 
-    #sidebar-collapse {
-        display: block;
+@media (max-width: 40em) {
+    #main-content pre.sourceCode { padding: 1rem 0.85rem; }
+    pre > code.sourceCode > span:has(> .do, > .co) {
+        box-sizing: border-box;
+        max-width: 100%;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+        line-height: 1.45;
+        padding-left: 1.4em;
+        text-indent: -1.4em;
     }
 }
 
-/* ── Responsive ───────────────────────────────────────── */
-@media (max-width: 60em) {
-    #sidebar-collapse {
-        display: none;
+@media (max-width: 24em) {
+    #main-content li > .katex {
+        display: inline-block;
+        max-width: 100%;
+        overflow-x: auto;
+        vertical-align: middle;
     }
-
-    #sidebar {
-        transform: translateX(-100%);
-    }
-
-    #sidebar.open {
-        transform: translateX(0);
-        box-shadow: 4px 0 16px rgba(0, 0, 0, 0.2);
-    }
-
-    #sidebar.open~#sidebar-toggle {
-        left: calc(16em + 0.5em);
-    }
-
-    #sidebar.open~#sidebar-backdrop {
-        display: block;
-    }
-
-    #main-content {
-        margin-left: 0;
-        padding: 3.5em 1.2em 2em;
-    }
-
 }
 
 /* ── Motion ───────────────────────────────────────────── */

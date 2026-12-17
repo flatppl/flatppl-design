@@ -85,7 +85,9 @@ function injectFragment(template, marker, fragment) {
 }
 
 function syntaxCss(syntaxMap) {
-  const rules = syntaxMap.groups.flatMap((group) =>
+  // The neutral group resets classes that Pandoc's built-in style would colour.
+  const groups = [...syntaxMap.groups, ...(syntaxMap.neutral ? [syntaxMap.neutral] : [])];
+  const rules = groups.flatMap((group) =>
     group.pandocClasses.map(
       (className) => `code span.${className} { color: var(${group.cssVariable}); }`,
     ),
@@ -95,6 +97,18 @@ function syntaxCss(syntaxMap) {
     ...rules,
     "",
   ].join("\n");
+}
+
+// The theme's head metadata placeholders, as the Pandoc variables that fill them.
+const HEAD_META_VARIABLES = {
+  "{{title}}": "$pagetitle$",
+  "{{description}}": "$description-meta$",
+  "{{url}}": "$canonical-url$",
+  "{{image}}": "$og-image$",
+};
+
+function fillPlaceholders(text, values) {
+  return Object.entries(values).reduce((filled, [name, value]) => filled.replaceAll(name, value), text);
 }
 
 function prepareTheme(bundle, templates, output) {
@@ -116,7 +130,24 @@ function prepareTheme(bundle, templates, output) {
     template = injectFragment(template, "<!-- flatppl-theme:footer -->", footer);
     fs.writeFileSync(path.join(output, filename), template);
   }
-  fs.copyFileSync(path.join(templates, "head.html"), path.join(output, "head.html"));
+  const headMeta = fillPlaceholders(
+    fs.readFileSync(path.join(bundle, "head-meta.html"), "utf8"),
+    HEAD_META_VARIABLES,
+  );
+  const head = fs.readFileSync(path.join(templates, "head.html"), "utf8");
+  fs.writeFileSync(
+    path.join(output, "head.html"),
+    injectFragment(head, "<!-- flatppl-theme:head-meta -->", headMeta),
+  );
+
+  // GitHub Pages serves this for missing URLs at any depth, so its theme links are root-relative.
+  let notFound = fillPlaceholders(fs.readFileSync(path.join(bundle, "404.html"), "utf8"), {
+    "{{active}}": "spec",
+    "{{theme}}": "/flatppl-theme",
+  });
+  notFound = injectFragment(notFound, "<!-- flatppl-theme:header -->", header);
+  notFound = injectFragment(notFound, "<!-- flatppl-theme:footer -->", footer);
+  fs.writeFileSync(path.join(output, "404.html"), notFound);
 
   const syntaxMap = JSON.parse(fs.readFileSync(path.join(bundle, "syntax-map.json"), "utf8"));
   fs.writeFileSync(path.join(output, "flatppl-syntax.css"), syntaxCss(syntaxMap));

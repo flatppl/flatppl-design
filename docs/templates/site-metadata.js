@@ -9,6 +9,7 @@ const revision = git('rev-parse', 'HEAD');
 writeFileSync('build/site-metadata.json', JSON.stringify({
   description: 'The FlatPPL language specification: syntax, values, measure algebra, distributions, examples, and implementation profiles.',
   'canonical-url': 'https://spec.flatppl.org/',
+  'og-image': 'https://spec.flatppl.org/flatppl-theme/assets/og-image.png',
   'source-revision': revision,
   'source-short': revision.slice(0, 7),
   'source-date': git('show', '-s', '--format=%cs', 'HEAD'),

@@ -525,7 +525,7 @@ storage layout.
 
 ### Module `regression`
 
-The `regression` module contains efficient and stable implementations of log densities for common generalized linear models.
+The `regression` module contains probability measures for common regression models, with efficient and stable log densities.
 
 Loaded via:
 
@@ -533,77 +533,161 @@ Loaded via:
 reg = standard_module("regression", "0.1")
 ```
 
+Each constructor takes an $N \times k$ design matrix `x`, with one observation per row. It returns a probability measure on a length-$N$ response vector. Responses are conditionally independent given the parameters. All parameters other than `x` are shared across rows.
+
+The design matrix, intercepts, coefficients, cutpoints, and all scale, shape, precision, and overdispersion parameters must be finite.
+
+For example, `y ~ reg.NormalGLM(x, alpha, beta, sigma)` draws a response vector using the usual `~` notation.
+
+The equivalent expressions below define the probability laws. Implementations specialize scoring to avoid constructing per-row measures and preserve accuracy in link scale.
+
 #### Distributions
 
 | Distribution | Parameters | Domain | Support |
 |---|---|---|---|
-| [`BernoulliLogitGLM`](#bernoullilogitglm) | `x`, `alpha`, `beta` | `integers` | `booleans` |
-| [`BinomialLogitGLM`](#binomiallogitglm) | `x`, `n`, `alpha`, `beta` | `integers` | `interval(0, n)` |
-| [`CategoricalLogitGLM`](#categoricallogitglm) | `x`, `alpha`, `beta` | `integers` | `interval(1, n)` |
-| [`NormalGLM`](#normalglm) | `x`, `alpha`, `beta`, `sigma` | `reals` | `reals` |
-| [`PoissonLogGLM`](#poissonlogglm) | `x`, `alpha`, `beta` | `integers` | `nonnegintegers` |
+| [`BernoulliLogitGLM`](#bernoullilogitglm) | `x`, `alpha`, `beta` | `cartpow(integers, N)` | `cartpow(booleans, N)` |
+| [`BinomialLogitGLM`](#binomiallogitglm) | `x`, `n`, `alpha`, `beta` | `cartpow(integers, N)` | `cartpow(interval(0, n), N)` |
+| [`CategoricalLogitGLM`](#categoricallogitglm) | `x`, `alpha`, `beta` | `cartpow(integers, N)` | `cartpow(interval(1, n), N)` |
+| [`NormalGLM`](#normalglm) | `x`, `alpha`, `beta`, `sigma` | `cartpow(reals, N)` | `cartpow(reals, N)` |
+| [`PoissonLogGLM`](#poissonlogglm) | `x`, `alpha`, `beta` | `cartpow(integers, N)` | `cartpow(nonnegintegers, N)` |
+| [`NegativeBinomial2LogGLM`](#negativebinomial2logglm) | `x`, `alpha`, `beta`, `psi` | `cartpow(integers, N)` | `cartpow(nonnegintegers, N)` |
+| [`StudentTGLM`](#studenttglm) | `x`, `nu`, `alpha`, `beta`, `sigma` | `cartpow(reals, N)` | `cartpow(reals, N)` |
+| [`GammaLogGLM`](#gammalogglm) | `x`, `alpha`, `beta`, `shape` | `cartpow(reals, N)` | `cartpow(nonnegreals, N)` |
+| [`OrderedLogitGLM`](#orderedlogitglm) | `x`, `beta`, `cutpoints` | `cartpow(integers, N)` | `cartpow(interval(1, n), N)` |
+| [`BetaLogitGLM`](#betalogitglm) | `x`, `alpha`, `beta`, `precision` | `cartpow(reals, N)` | `cartpow(unitinterval, N)` |
 
-<a id="bernoullilogitglm"></a>**`BernoulliLogitGLM(x, alpha, beta)`** — An efficient implementation of the log density for a generalized linear model in $k$ parameters with a Bernoulli distribution and a logistic link (logistic regression).
+<a id="bernoullilogitglm"></a>**`BernoulliLogitGLM(x, alpha, beta)`** — A generalized linear model in $k$ parameters with a Bernoulli distribution and a logistic link (logistic regression).
 
-Domain/Support: `integers`/`booleans`.
+Domain/Support: `cartpow(integers, N)`/`cartpow(booleans, N)`.
 
 Parameters:
 
-- `x = elementof(cartpow(reals, k))`: $k$ dimensional data vector $\mathbf{x}$.
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
 - `alpha = elementof(reals)`: intercept parameter in link scale.
 - `beta = elementof(cartpow(reals, k))`: $k$ dimensional vector of regression coefficients $\boldsymbol{\beta}$ in link scale.
 
-`BernoulliLogitGLM(x, alpha, beta)` is mathematically equivalent to `Bernoulli(invlogit(alpha + transpose(x) * beta))` but is more efficient.
+`BernoulliLogitGLM(x, alpha, beta)` is mathematically equivalent to `Bernoulli.(invlogit.(alpha .+ x * beta))`.
 
-<a id="binomiallogitglm"></a>**`BinomialLogitGLM(x, n, alpha, beta)`** — An efficient implementation of the log density for a generalized linear model in $k$ parameters with a Binomial distribution and a logistic link (logistic regression).
+<a id="binomiallogitglm"></a>**`BinomialLogitGLM(x, n, alpha, beta)`** — A generalized linear model in $k$ parameters with a Binomial distribution and a logistic link (logistic regression).
 
-Domain/Support: `integers`/`interval(0, n)`.
+Domain/Support: `cartpow(integers, N)`/`cartpow(interval(0, n), N)`.
 
 Parameters:
 
-- `x = elementof(cartpow(reals, k))`: $k$ dimensional data vector $\mathbf{x}$.
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
 - `n = elementof(posintegers)`: number of Bernoulli trials conducted. **Note.** If $n=1$ always, then `BernoulliLogitGLM` should be used instead.
 - `alpha = elementof(reals)`: intercept parameter in link scale.
 - `beta = elementof(cartpow(reals, k))`: $k$ dimensional vector of regression coefficients $\boldsymbol{\beta}$ in link scale.
 
-`BinomialLogitGLM(x, n, alpha, beta)` is mathematically equivalent to `Binomial(n, invlogit(alpha + transpose(x) * beta))` but is more efficient.
+`BinomialLogitGLM(x, n, alpha, beta)` is mathematically equivalent to `Binomial.(n, invlogit.(alpha .+ x * beta))`.
 
-<a id="categoricallogitglm"></a>**`CategoricalLogitGLM(x, alpha, beta)`** — An efficient implementation of the log density for an $n$-class logistic (softmax) generalized linear model.
+<a id="categoricallogitglm"></a>**`CategoricalLogitGLM(x, alpha, beta)`** — An $n$-class logistic (softmax) generalized linear model.
 
-Domain/Support: `integers`/`interval(1, n)`.
+Domain/Support: `cartpow(integers, N)`/`cartpow(interval(1, n), N)`.
 
 Parameters:
 
-- `x = elementof(cartpow(reals, k))`: $k$ dimensional data vector $\mathbf{x}$.
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
 - `alpha = elementof(cartpow(reals, n))`: intercept $n$ vector (one intercept per class), where $n$ is the number of classes (so $n = $ `lengthof(alpha)`).
 - `beta = elementof(cartpow(reals, [k, n]))`: $k \times n$ matrix of regression coefficients (columns correspond to classes).
 
-`CategoricalLogitGLM(x, alpha, beta)` is mathematically equivalent to `Categorical(softmax(alpha + transpose(beta) * x))`, but is computed in a numerically stable manner.
+`CategoricalLogitGLM(x, alpha, beta)` is the independent product, in row order, of `Categorical(softmax(alpha + transpose(beta) * x[i, :]))` for $i = 1, \ldots, N$. It is computed in a numerically stable manner.
 
-<a id="normalglm"></a>**`NormalGLM(x, alpha, beta, sigma)`** — An efficient implementation of the log density for a generalized linear model in $k$ parameters with a Gaussian distribution and an identity link (linear regression).
+<a id="normalglm"></a>**`NormalGLM(x, alpha, beta, sigma)`** — A generalized linear model in $k$ parameters with a Gaussian distribution and an identity link (linear regression).
 
-Domain/Support: `reals`/`reals`.
+Domain/Support: `cartpow(reals, N)`/`cartpow(reals, N)`.
 
 Parameters:
 
-- `x = elementof(cartpow(reals, k))`: $k$ dimensional data vector $\mathbf{x}$.
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
 - `alpha = elementof(reals)`: intercept parameter in link scale.
 - `beta = elementof(cartpow(reals, k))`: $k$ dimensional vector of regression coefficients $\boldsymbol{\beta}$ in link scale.
 - `sigma = elementof(posreals)`: residual standard deviation.
 
-`NormalGLM(x, alpha, beta, sigma)` is mathematically equivalent to `Normal(alpha + transpose(x) * beta, sigma)` but is more efficient.
+`NormalGLM(x, alpha, beta, sigma)` is mathematically equivalent to `Normal.(alpha .+ x * beta, sigma)`.
 
-<a id="poissonlogglm"></a>**`PoissonLogGLM(x, alpha, beta)`** — An efficient implementation of the log density for a generalized linear model in $k$ parameters with a Poisson distribution and a log link (Poisson regression).
+<a id="poissonlogglm"></a>**`PoissonLogGLM(x, alpha, beta)`** — A generalized linear model in $k$ parameters with a Poisson distribution and a log link (Poisson regression).
 
-Domain/Support: `integers`/`nonnegintegers`.
+Domain/Support: `cartpow(integers, N)`/`cartpow(nonnegintegers, N)`.
 
 Parameters:
 
-- `x = elementof(cartpow(reals, k))`: $k$ dimensional data vector $\mathbf{x}$.
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
 - `alpha = elementof(reals)`: intercept parameter in link scale.
 - `beta = elementof(cartpow(reals, k))`: $k$ dimensional vector of regression coefficients $\boldsymbol{\beta}$ in link scale.
 
-`PoissonLogGLM(x, alpha, beta)` is mathematically equivalent to `Poisson(exp(alpha + transpose(x) * beta))` but is more efficient.
+`PoissonLogGLM(x, alpha, beta)` is mathematically equivalent to `Poisson.(exp.(alpha .+ x * beta))`.
+
+<a id="negativebinomial2logglm"></a>**`NegativeBinomial2LogGLM(x, alpha, beta, psi)`** — Negative binomial regression with a log link for the mean.
+
+Domain/Support: `cartpow(integers, N)`/`cartpow(nonnegintegers, N)`.
+
+Parameters:
+
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
+- `alpha = elementof(reals)`: intercept in log scale.
+- `beta = elementof(cartpow(reals, k))`: regression coefficients in log scale.
+- `psi = elementof(posreals)`: overdispersion parameter of `NegativeBinomial2`.
+
+`NegativeBinomial2LogGLM(x, alpha, beta, psi)` is mathematically equivalent to `NegativeBinomial2.(exp.(alpha .+ x * beta), psi)`.
+
+<a id="studenttglm"></a>**`StudentTGLM(x, nu, alpha, beta, sigma)`** — Linear regression with Student's t residuals.
+
+Domain/Support: `cartpow(reals, N)`/`cartpow(reals, N)`.
+
+Parameters:
+
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
+- `nu = elementof(posreals)`: degrees of freedom.
+- `alpha = elementof(reals)`: intercept.
+- `beta = elementof(cartpow(reals, k))`: regression coefficients.
+- `sigma = elementof(posreals)`: residual scale.
+
+`StudentTGLM(x, nu, alpha, beta, sigma)` is mathematically equivalent to `locscale.(StudentT(nu), alpha .+ x * beta, sigma)`.
+
+<a id="gammalogglm"></a>**`GammaLogGLM(x, alpha, beta, shape)`** — Gamma regression with a log link for the mean.
+
+Domain/Support: `cartpow(reals, N)`/`cartpow(nonnegreals, N)`.
+
+Parameters:
+
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
+- `alpha = elementof(reals)`: intercept in log scale.
+- `beta = elementof(cartpow(reals, k))`: regression coefficients in log scale.
+- `shape = elementof(posreals)`: Gamma shape parameter.
+
+`GammaLogGLM(x, alpha, beta, shape)` is mathematically equivalent to `Gamma.(shape, shape .* exp.(.-(alpha .+ x * beta)))`.
+At zero, each row density takes its right-hand limit.
+
+<a id="orderedlogitglm"></a>**`OrderedLogitGLM(x, beta, cutpoints)`** — Ordered logistic regression for $n$ categories.
+
+Domain/Support: `cartpow(integers, N)`/`cartpow(interval(1, n), N)`.
+
+Parameters:
+
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
+- `beta = elementof(cartpow(reals, k))`: regression coefficients in logit scale.
+- `cutpoints = elementof(ordered(n - 1))`: strictly increasing finite cutpoints, with $n \geq 2$.
+
+For row $i$, let $\eta_i = \sum_{j=1}^k x_{ij}\beta_j$. The responses are independent categorical variates with probabilities
+
+$$\Pr(y_i = c) = \operatorname{invlogit}(t_c - \eta_i) - \operatorname{invlogit}(t_{c-1} - \eta_i), \quad c = 1, \ldots, n,$$
+
+where $t_0=-\infty$, $t_n=+\infty$, and $t_c$ is `cutpoints[c]` otherwise.
+
+<a id="betalogitglm"></a>**`BetaLogitGLM(x, alpha, beta, precision)`** — Beta regression with a logit link for the mean.
+
+Domain/Support: `cartpow(reals, N)`/`cartpow(unitinterval, N)`.
+
+Parameters:
+
+- `x = elementof(cartpow(reals, [N, k]))`: $N \times k$ design matrix.
+- `alpha = elementof(reals)`: intercept in logit scale.
+- `beta = elementof(cartpow(reals, k))`: regression coefficients in logit scale.
+- `precision = elementof(posreals)`: sum of the two Beta shape parameters.
+
+For `eta = alpha .+ x * beta`, `BetaLogitGLM(x, alpha, beta, precision)` is mathematically equivalent to `Beta.(precision .* invlogit.(eta), precision .* invlogit.(.-eta))`.
+At zero and one, each row density takes the limit from within $(0, 1)$.
 
 ### Module `ext-linear-algebra`
 
@@ -629,8 +713,15 @@ Functions yielding multiple decomposition products return them as explicitly-nam
 | [`eigmin`](#eigmin) | `A` | Return minimal eigenvalue of $\mathbf{A}$ | square matrices |
 | [`matexp`](#matexp) | `A` | Matrix exponential $e^{\mathbf{A}}$ | square matrices |
 | [`kron`](#kron) | `A`, `B` | Kronecker tensor product $\mathbf{A} \otimes \mathbf{B}$ | matrices |
-| [`lstsq`](#lstsq) | `A`, `b` | Least squares solution for $\mathbf{x}$ in $\mathbf{A}\mathbf{x} = \mathbf{b}$ | matrices, vectors |
-| [`rank`](#rank) | `A` | Compute the numerical rank of the matrix `A`| matrices |
+| [`solve_triangular`](#solve-triangular) | `A`, `b`, `lower`, `unit_diagonal` | Triangular solve | square matrices, vectors or matrices, booleans, booleans |
+| [`lu_solve`](#lu-solve) | `factors`, `b` | Solve using an LU factorization | record of matrices, vector or matrix |
+| [`cholesky_solve`](#cholesky-solve) | `L`, `b` | Solve using a lower Cholesky factor | square matrix, vector or matrix |
+| [`eigh`](#eigh) | `A` | Hermitian eigenvalues and eigenvectors | square matrices |
+| [`eigvalsh`](#eigvalsh) | `A` | Hermitian eigenvalues | square matrices |
+| [`pinv`](#pinv) | `A`, `rtol`, `atol` | Truncated singular-value pseudoinverse | matrices, reals, nonnegreals |
+| [`cond`](#cond) | `A` | Spectral condition number | matrices |
+| [`lstsq`](#lstsq) | `A`, `b`, `rtol`, `atol` | Minimum-norm least squares after singular-value truncation | matrices, vectors or matrices, reals, nonnegreals |
+| [`rank`](#rank) | `A`, `rtol`, `atol` | Numerical matrix rank | matrices, reals, nonnegreals |
 
 <a id="lu"></a>**`lu(A)`** — computes the LU decomposition of a square matrix `A`.
 Returns `record(P = P_mat, L = L_mat, U = U_mat)` such that $\mathbf{P} \mathbf{A} = \mathbf{L} \mathbf{U}$, where `P_mat` is a permutation matrix, `L_mat` is lower triangular with unit diagonal, and `U_mat` is upper triangular.
@@ -649,9 +740,80 @@ Returns `record(values = val_vec, vectors = vec_mat)` where `val_vec` is a vecto
 
 <a id="kron"></a>**`kron(A, B)`** — computes the Kronecker tensor product $\mathbf{A} \otimes \mathbf{B} = \begin{bmatrix} A_{1,1} \mathbf{B} & \cdots & A_{1,n} \mathbf{B}\\ \vdots & \ddots & \vdots \\ A_{m,1} \mathbf{B} & \cdots & A_{m,n} \mathbf{B}\end{bmatrix}$ of the $m \times n$ matrix `A` and the $p \times q$ matrix `B`, returning a $pm \times qn$ matrix.
 
-<a id="lstsq"></a>**`lstsq(A, b)`** - computes the least squares solution of the equation $\mathbf{A}\mathbf{x} = \mathbf{b}$ for an $n \times k$ matrix $\mathbf{A}$ and an $n$-vector $\mathbf{b}$.
+<a id="solve-triangular"></a>**`solve_triangular(A, b, lower, unit_diagonal)`** —
+solves $\mathbf{T}\mathbf{x}=\mathbf{b}$ for real or complex square `A`.
+The fixed boolean `lower` selects the lower or upper triangle of `A`.
+When true, the fixed boolean `unit_diagonal` replaces its stored diagonal by ones.
+Unused entries, including a replaced diagonal, do not participate.
+Used entries and `b` must be finite.
+A singular $\mathbf{T}$ is an error.
 
-<a id="rank"></a>**`rank(A)`** - computes the numerical rank of the matrix `A`. 
+All three factor solves accept a finite real or complex vector or matrix `b`
+with the factor's row count. They solve matrix columns independently and preserve
+the shape of `b`, including zero columns.
+
+<a id="lu-solve"></a>**`lu_solve(factors, b)`** — solves
+$\mathbf{L}\mathbf{U}\mathbf{x}=\mathbf{P}\mathbf{b}$ using
+`factors = record(P = P_mat, L = L_mat, U = U_mat)` with the [`lu`](#lu)
+convention $\mathbf{P}\mathbf{A}=\mathbf{L}\mathbf{U}$.
+The factors have the same square shape, `P_mat` is a permutation matrix,
+and `L_mat` has stored unit diagonal.
+Only the lower triangle of `L_mat` and upper triangle of `U_mat` participate,
+and their used entries must be finite. A singular `U_mat` is an error.
+
+<a id="cholesky-solve"></a>**`cholesky_solve(L, b)`** — solves
+$\mathbf{L}\mathbf{L}^{\dagger}\mathbf{x}=\mathbf{b}$ using real or complex `L`.
+Only its lower triangle participates and must be finite, with real, strictly positive diagonal.
+
+<a id="eigh"></a>**`eigh(A)`** — computes the eigendecomposition of a finite
+real symmetric or complex Hermitian $n\times n$ matrix.
+Returns `record(values = val_vec, vectors = vec_mat)` containing ascending real
+eigenvalues and corresponding orthonormal eigenvector columns. Both triangles participate.
+Let $\epsilon$ be the gap between one and the next larger number in the
+implementation's floating-point representation. The input must satisfy
+
+$$c(\mathbf{A}-\mathbf{A}^{\dagger})\leq 64n\epsilon\,c(\mathbf{A}),$$
+
+where $c$ is the maximum absolute real or imaginary component over all entries.
+Accepted input denotes $\mathbf{H}=(\mathbf{A}+\mathbf{A}^{\dagger})/2$,
+and $\mathbf{H}=\mathbf{V}\operatorname{diag}(\boldsymbol{\lambda})\mathbf{V}^{\dagger}$.
+For a simple eigenvalue, the eigenvector's first maximal-magnitude coordinate
+is positive real, fixing its phase.
+Repeated eigenspaces admit any orthonormal basis.
+A $0\times0$ input gives an empty vector and a $0\times0$ matrix.
+
+<a id="eigvalsh"></a>**`eigvalsh(A)`** — returns only the ascending real eigenvalue vector, with the input interpretation of [`eigh`](#eigh).
+
+<a id="singular-value-cutoff"></a>For a finite real or complex $m\times n$ matrix,
+`pinv`, `lstsq`, and `rank` retain singular values $s_i$ precisely when
+
+$$s_i>\max(\mathrm{atol},\mathrm{rtol}\,s_{\max}).$$
+
+Tolerances must be finite and non-negative, except that `rtol = -1`
+selects $\max(m,n)\epsilon$.
+Here $\epsilon$ is defined under [`eigh`](#eigh), without prescribing a floating-point width.
+An empty spectrum retains no values.
+
+<a id="pinv"></a>**`pinv(A, rtol, atol)`** — returns
+$\mathbf{V}\operatorname{diag}(s_i^+)\mathbf{U}^{\dagger}$, where $s_i^+=1/s_i$
+for [retained singular values](#singular-value-cutoff) and zero otherwise.
+This is the Moore–Penrose pseudoinverse after discarded singular values are zeroed.
+The result has shape $n\times m$, including zero extents.
+
+<a id="cond"></a>**`cond(A)`** — returns the spectral condition number
+$s_{\max}/s_{\min}$ of a finite real or complex matrix, without truncating computed
+singular values. A zero minimum gives $+\infty$, including for an all-zero matrix.
+An empty spectrum is an error.
+
+<a id="lstsq"></a>**`lstsq(A, b, rtol, atol)`** — returns
+`pinv(A, rtol, atol) * b` for an $m\times n$ matrix `A` and a finite
+real or complex vector or matrix `b` with $m$ rows.
+It minimizes the Euclidean norm among least squares solutions after singular-value
+truncation, columnwise for matrices. The result has $n$ rows and preserves the
+vector or matrix form of `b`. An empty spectrum gives a zero result.
+
+<a id="rank"></a>**`rank(A, rtol, atol)`** — returns the number
+of retained singular values, or zero for an empty singular spectrum.
 
 ### Module `special-functions`
 
@@ -669,19 +831,46 @@ sp = standard_module("special-functions", "0.1")
 |---|---|---|---|
 | [`erf`](#erf) | `x` | Error function | reals |
 | [`erfc`](#erfc) | `x` | Complementary error function | reals |
+| [`erfcx`](#erfcx) | `x` | Scaled complementary error function | reals |
+| [`erfcx_grad_x`](#erfcx-grad-x) | `x` | Derivative of the scaled complementary error function | reals |
 | [`bessel_j`](#bessel_j) | `v`, `z` | Bessel function of the first kind $J_v(z)$ | reals, reals |
 | [`bessel_y`](#bessel_y) | `v`, `z` | Bessel function of the second kind $Y_v(z)$ | reals, posreals |
 | [`bessel_i`](#bessel_i) | `v`, `z` | Modified Bessel function of the first kind $I_v(z)$ | reals, reals |
 | [`bessel_k`](#bessel_k) | `v`, `z` | Modified Bessel function of the second kind $K_v(z)$ | reals, posreals |
+| [`bessel_j_grad_v`](#bessel-j-grad-v) | `v`, `z` | Derivative of $J_v(z)$ in the order | reals, reals |
+| [`bessel_y_grad_v`](#bessel-y-grad-v) | `v`, `z` | Derivative of $Y_v(z)$ in the order | reals, posreals |
+| [`bessel_i_grad_v`](#bessel-i-grad-v) | `v`, `z` | Derivative of $I_v(z)$ in the order | reals, reals |
+| [`bessel_k_grad_v`](#bessel-k-grad-v) | `v`, `z` | Derivative of $K_v(z)$ in the order | reals, posreals |
 | [`digamma`](#digamma) | `x` | Digamma function $\psi(x)$ | reals |
 | [`polygamma`](#polygamma) | `n`, `x` | Polygamma function $\psi^{(n)}(x)$ | non-negative integers, reals |
-| [`gammainc`](#gammainc) | `a`, `x` | Regularized incomplete gamma function | posreals, posreals |
-| [`betainc`](#betainc) | `a`, `b`, `x` | Regularized incomplete beta function | posreals, posreals, unitinterval |
+| [`gammainc`](#gammainc) | `a`, `x` | Regularized lower incomplete gamma function | finite posreals, nonnegreals |
+| [`gammaincc`](#gammaincc) | `a`, `x` | Regularized upper incomplete gamma function | finite posreals, nonnegreals |
+| [`log_gammainc`](#log-gammainc) | `a`, `x` | Log regularized lower incomplete gamma function | finite posreals, nonnegreals |
+| [`log_gammaincc`](#log-gammaincc) | `a`, `x` | Log regularized upper incomplete gamma function | finite posreals, nonnegreals |
+| [`gammainc_grad_a`](#gammainc-grad-a) | `a`, `x` | Derivative of the regularized lower incomplete gamma function in `a` | finite posreals, nonnegreals |
+| [`betainc`](#betainc) | `a`, `b`, `x` | Regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
+| [`betaincc`](#betaincc) | `a`, `b`, `x` | Complementary regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
+| [`log_betainc`](#log-betainc) | `a`, `b`, `x` | Log regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
+| [`log_betaincc`](#log-betaincc) | `a`, `b`, `x` | Log complementary regularized incomplete beta function | finite posreals, finite posreals, unitinterval |
+| [`betainc_grad_a`](#betainc-grad-a) | `a`, `b`, `x` | Derivative of the regularized incomplete beta function in `a` | finite posreals, finite posreals, unitinterval |
+| [`betainc_grad_b`](#betainc-grad-b) | `a`, `b`, `x` | Derivative of the regularized incomplete beta function in `b` | finite posreals, finite posreals, unitinterval |
+| [`beta`](#beta-function) | `a`, `b` | Beta function | finite posreals, finite posreals |
+| [`logbeta`](#logbeta) | `a`, `b` | Log beta function | finite posreals, finite posreals |
+| [`bessel_i_scaled`](#bessel-i-scaled) | `v`, `z` | Exponentially scaled modified Bessel function $I_v$ | finite reals, finite reals |
+| [`bessel_k_scaled`](#bessel-k-scaled) | `v`, `z` | Exponentially scaled modified Bessel function $K_v$ | finite reals, finite nonnegreals |
+| [`log_bessel_i`](#log-bessel-i) | `v`, `z` | Log modified Bessel function $I_v$ | finite nonnegreals, finite nonnegreals |
+| [`log_bessel_k`](#log-bessel-k) | `v`, `z` | Log modified Bessel function $K_v$ | finite reals, finite nonnegreals |
+| [`log_ndtr`](#log-ndtr) | `x` | Log standard normal cumulative probability | reals |
 | [`airy`](#airy) | `x` | Airy function $\operatorname{Ai}(x)$ | reals |
+| [`airy_grad_x`](#airy-grad-x) | `x` | Derivative of the Airy function $\operatorname{Ai}'(x)$ | reals |
 
 <a id="erf"></a>**`erf(x)`** — computes the error function $\operatorname{erf}(x) = \frac{2}{\sqrt{\pi}} \int_0^x e^{-t^2} dt$.
 
 <a id="erfc"></a>**`erfc(x)`** — computes the complementary error function $\operatorname{erfc}(x) = 1 - \operatorname{erf}(x)$.
+
+<a id="erfcx"></a>**`erfcx(x)`** — computes the scaled complementary error function $\operatorname{erfcx}(x) = e^{x^2} \operatorname{erfc}(x)$.
+
+<a id="erfcx-grad-x"></a>**`erfcx_grad_x(x)`** — returns $\frac{d}{dx}\operatorname{erfcx}(x)$.
 
 <a id="bessel_j"></a>**`bessel_j(v, z)`** — computes the Bessel function of the first kind of real order `v` and real argument `z`.
 
@@ -691,15 +880,89 @@ sp = standard_module("special-functions", "0.1")
 
 <a id="bessel_k"></a>**`bessel_k(v, z)`** — computes the modified Bessel function of the second kind of real order `v` and real positive argument `z`.
 
+<a id="bessel-j-grad-v"></a>**`bessel_j_grad_v(v, z)`** — returns $\partial J_v(z)/\partial v$ on the `bessel_j` domain.
+
+<a id="bessel-y-grad-v"></a>**`bessel_y_grad_v(v, z)`** — returns $\partial Y_v(z)/\partial v$ on the `bessel_y` domain.
+
+<a id="bessel-i-grad-v"></a>**`bessel_i_grad_v(v, z)`** — returns $\partial I_v(z)/\partial v$ on the `bessel_i` domain.
+
+<a id="bessel-k-grad-v"></a>**`bessel_k_grad_v(v, z)`** — returns $\partial K_v(z)/\partial v$ on the `bessel_k` domain.
+
 <a id="digamma"></a>**`digamma(x)`** — computes the digamma function, the logarithmic derivative of the gamma function, $\psi(x) = \frac{d}{dx} \ln \Gamma(x)$. 
 
 <a id="polygamma"></a>**`polygamma(n, x)`** — computes the polygamma function of order `n`, the $(n+1)$-th derivative of the logarithm of the gamma function, $\psi^{(n)}(x) = \frac{d^{n+1}}{dx^{n+1}} \ln \Gamma(x)$. 
 
 <a id="gammainc"></a>**`gammainc(a, x)`** — computes the regularized lower incomplete gamma function $P(a, x) = \frac{1}{\Gamma(a)} \int_0^x t^{a-1} e^{-t} dt$.
 
+<a id="gammaincc"></a>**`gammaincc(a, x)`** — computes the
+[regularized upper incomplete gamma function](https://dlmf.nist.gov/8.2)
+
+$$Q(a,x)=\frac{1}{\Gamma(a)}\int_x^{\infty}t^{a-1}e^{-t}\,dt=1-P(a,x).$$
+
+This gamma family requires finite $a>0$ and $0\leq x\leq+\infty$,
+with endpoints $P(a,0)=0$, $Q(a,0)=1$, $P(a,+\infty)=1$, and $Q(a,+\infty)=0$.
+
+<a id="log-gammainc"></a>**`log_gammainc(a, x)`** — returns $\ln P(a,x)$ on the `gammainc` domain.
+
+<a id="log-gammaincc"></a>**`log_gammaincc(a, x)`** — returns $\ln Q(a,x)$ on the `gammaincc` domain.
+
+<a id="gammainc-grad-a"></a>**`gammainc_grad_a(a, x)`** — returns $\partial P(a,x)/\partial a$ on the `gammainc` domain.
+
 <a id="betainc"></a>**`betainc(a, b, x)`** — computes the regularized incomplete beta function $I_x(a, b) = \frac{B(x; a, b)}{B(a, b)}$.
 
+<a id="betaincc"></a>**`betaincc(a, b, x)`** — computes the
+[complementary regularized incomplete beta function](https://dlmf.nist.gov/8.17)
+
+$$\frac{1}{B(a,b)}\int_x^1t^{a-1}(1-t)^{b-1}\,dt=1-I_x(a,b)=I_{1-x}(b,a).$$
+
+This incomplete beta family requires finite $a,b>0$ and $x\in[0,1]$.
+At $x=0$, `betainc` and `betaincc` are zero and one, respectively,
+and at $x=1$ they are one and zero.
+
+<a id="log-betainc"></a>**`log_betainc(a, b, x)`** — returns $\ln I_x(a,b)$ on the `betainc` domain.
+
+<a id="log-betaincc"></a>**`log_betaincc(a, b, x)`** — returns $\ln(1-I_x(a,b))$ on the `betaincc` domain.
+
+<a id="betainc-grad-a"></a>**`betainc_grad_a(a, b, x)`** — returns $\partial I_x(a,b)/\partial a$ on the `betainc` domain.
+
+<a id="betainc-grad-b"></a>**`betainc_grad_b(a, b, x)`** — returns $\partial I_x(a,b)/\partial b$ on the `betainc` domain.
+
+<a id="beta-function"></a>**`beta(a, b)`** — returns the beta function
+
+$$B(a,b)=\int_0^1t^{a-1}(1-t)^{b-1}\,dt
+=\frac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}$$
+
+for finite $a,b>0$.
+
+<a id="logbeta"></a>**`logbeta(a, b)`** — returns $\ln B(a,b)$ for finite $a,b>0$.
+
+<a id="bessel-i-scaled"></a>**`bessel_i_scaled(v, z)`** — returns
+$e^{-|z|}I_v(z)$ for finite real `v` and `z`.
+For $z=-r<0$, the possibly complex branch is $I_v(-r)=e^{i\pi v}I_v(r)$.
+At zero it takes the positive-argument limit.
+
+<a id="bessel-k-scaled"></a>**`bessel_k_scaled(v, z)`** — returns $e^zK_v(z)$ for finite real `v` and finite $z\geq0$, with value $+\infty$ at zero.
+
+<a id="log-bessel-i"></a>**`log_bessel_i(v, z)`** — returns real
+$\ln I_v(z)$ for finite $v,z\geq0$.
+At zero argument it is zero for $v=0$ and $-\infty$ for $v>0$.
+
+<a id="log-bessel-k"></a>**`log_bessel_k(v, z)`** — returns $\ln K_v(z)$ for finite real `v` and finite $z\geq0$, with value $+\infty$ at zero.
+
+<a id="log-ndtr"></a>**`log_ndtr(x)`** — returns $\ln\Phi(x)$, where
+
+$$\Phi(x)=\frac{1}{\sqrt{2\pi}}\int_{-\infty}^xe^{-t^2/2}\,dt.$$
+
+At $-\infty$ and $+\infty$ it is $-\infty$ and zero, respectively.
+
+These logarithms use $\ln0=-\infty$. Log and scaled functions preserve
+representable transformed results despite underflow or overflow of the
+untransformed value. Complementary functions preserve small representable tails even when
+the lower probability rounds to one. The identities specify results, not algorithms.
+
 <a id="airy"></a>**`airy(x)`** — computes the Airy function $\operatorname{Ai}(x)$, which is a solution to the differential equation $y'' - x y = 0$.
+
+<a id="airy-grad-x"></a>**`airy_grad_x(x)`** — returns $\operatorname{Ai}'(x)$.
 
 ### Module `polynomials`
 
@@ -730,7 +993,8 @@ poly = standard_module("polynomials", "0.1")
 
 ### Module `splines`
 
-The `splines` standard module provides spline basis and penalty functions.
+The `splines` standard module provides interpolants for known values and
+spline bases for fitting curves.
 
 Loaded via:
 
@@ -738,7 +1002,141 @@ Loaded via:
 spl = standard_module("splines", "0.1")
 ```
 
-#### Functions
+The interpolants require finite real `x` and finite real vectors `knots` and
+`values` of equal length $N\geq2$. Knots must increase strictly. Numerical arguments may vary.
+At a knot, use the right interval, or the left interval at the final knot.
+Both cubic methods reduce to a line for two knots.
+
+Outside the knot range, the fixed string `extrapolation` selects the nearest
+endpoint value (`"constant"`), continuation at the endpoint slope (`"linear"`),
+or an error (`"error"`). Other strings are errors.
+
+#### Linear interpolation
+
+##### Functions
+
+| Function | Arguments | Description | Domains |
+|---|---|---|---|
+| [`interp_linear`](#interp-linear) | `x`, `knots`, `values`, `extrapolation` | Piecewise linear interpolation | real, real vectors, string |
+
+<a id="interp-linear"></a>**`interp_linear(x, knots, values, extrapolation)`** —
+joins successive knot values with straight lines.
+
+##### Example usage
+
+The calibration curve extends past its last knot at the slope of the last segment.
+
+```flatppl
+calibrate(x) = spl.interp_linear(x, [0, 10, 20], [0, 12, 18], "linear")
+reading = calibrate.([5, 15, 25])  # [6, 15, 21]
+```
+
+#### Natural cubic interpolation
+
+##### Functions
+
+| Function | Arguments | Description | Domains |
+|---|---|---|---|
+| [`interp_cubic`](#interp-cubic) | `x`, `knots`, `values`, `extrapolation` | Natural cubic interpolation | real, real vectors, string |
+
+<a id="interp-cubic"></a>**`interp_cubic(x, knots, values, extrapolation)`** —
+fits a $C^2$ piecewise cubic through the knot values, with zero second derivatives
+at the endpoints of the knot range.
+
+##### Example usage
+
+The cubic interpolant estimates a smooth signal between three measurements.
+
+```flatppl
+signal(x) = spl.interp_cubic(x, [0, 1, 2], [0, 1, 0], "constant")
+estimate = signal.([0.5, 1., 1.5])  # [0.6875, 1, 0.6875]
+```
+
+#### PCHIP interpolation
+
+##### Functions
+
+| Function | Arguments | Description | Domains |
+|---|---|---|---|
+| [`interp_pchip`](#interp-pchip) | `x`, `knots`, `values`, `extrapolation` | Shape-preserving cubic Hermite interpolation | real, real vectors, string |
+
+<a id="interp-pchip"></a>**`interp_pchip(x, knots, values, extrapolation)`** —
+fits a [PCHIP](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html)
+$C^1$ cubic Hermite spline through the knot values on the knot range.
+Write $h_i=t_{i+1}-t_i$ and $d_i=(y_{i+1}-y_i)/h_i$. The interior slope is zero
+when $d_{i-1}d_i\leq0$. Otherwise it is the weighted harmonic mean of $d_{i-1}$
+and $d_i$, with weights $2h_i+h_{i-1}$ and $h_i+2h_{i-1}$, respectively.
+At either endpoint, use $m=((2h+h')d-hd')/(h+h')$, where $(h,d)$ and $(h',d')$
+describe the nearest and next intervals. Use zero if $m$ and $d$ differ in sign.
+Otherwise use $3d$ if $d$ and $d'$ differ in sign and $|m|>3|d|$.
+
+##### Example usage
+
+For a calibration curve that levels off, PCHIP preserves the plateau.
+
+```flatppl
+calibrate(x) = spl.interp_pchip(x, [0, 1, 2], [0, 1, 1], "constant")
+reading = calibrate.([0.5, 1.5, 3])  # [0.6875, 1, 1]
+```
+
+#### B-splines
+
+##### Functions
+
+| Function | Arguments | Description | Domains |
+|---|---|---|---|
+| [`bspline_basis`](#bspline-basis) | `x`, `knots`, `degree` | B-spline basis vector | real, real vector, non-negative integer |
+| [`bspline_derivative`](#bspline-derivative) | `x`, `knots`, `degree`, `order` | Piecewise B-spline derivatives | real, real vector, non-negative integers |
+| [`bspline_integral`](#bspline-integral) | `a`, `b`, `knots`, `degree` | B-spline integral vector | reals, real vector, non-negative integer |
+| [`bspline_penalty`](#bspline-penalty) | `knots`, `degree`, `order` | Integrated derivative-product matrix | real vector, non-negative integers |
+
+<a id="bspline-basis"></a>**`bspline_basis(x, knots, degree)`** — returns $n=K-p-1$
+basis values for $K\geq2(p+1)$ finite, nondecreasing knots and fixed degree
+$p\geq0$ (integer). Knot multiplicity is at most $p+1$. Knots may vary.
+The active interval $[t_{p+1},t_{n+1}]$ must have positive length, and `x` must be finite real.
+The [Cox–de Boor recurrence](https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.BSpline.html) uses
+$B_{i,0}(x)=\mathbf{1}_{[t_i,t_{i+1})}(x)$ and
+
+$$B_{i,p}(x)=\frac{x-t_i}{t_{i+p}-t_i}B_{i,p-1}(x)
++\frac{t_{i+p+1}-x}{t_{i+p+1}-t_{i+1}}B_{i+1,p-1}(x).$$
+
+Zero-denominator terms are zero. The basis is zero outside the active interval.
+At interior knots take right limits, and at the right endpoint take the left limit.
+
+<a id="bspline-derivative"></a>**`bspline_derivative(x, knots, degree, order)`** —
+returns piecewise derivatives of order $r$ with the same knot limits, or zeros
+if $r>p$.
+
+<a id="bspline-integral"></a>**`bspline_integral(a, b, knots, degree)`** —
+integrates each basis function over finite real bounds, clipped to the active
+interval. Reversing the bounds negates the result. Equal bounds give zero.
+
+<a id="bspline-penalty"></a>**`bspline_penalty(knots, degree, order)`** —
+returns the symmetric positive semidefinite $n\times n$ matrix
+$P_{ij}=\int_{t_{p+1}}^{t_{n+1}} B_{i,p}^{(r)}B_{j,p}^{(r)}\,dx$.
+For $r=0$, this is the basis mass matrix. Both orders are fixed non-negative
+integers. The penalty also requires $r\leq p$ and interior multiplicity at most
+$p-r+1$ for square-integrable weak derivatives.
+
+##### Example usage
+
+The repeated endpoints and one interior knot give four quadratic basis functions.
+To fit a regression mean, estimate the four entries of `coef` from data.
+The same coefficients give the slope, area, and integral of the squared second derivative.
+
+```flatppl
+knots = [0, 0, 0, 1, 2, 2, 2]
+coef = [0., 0., 1., 1.]  # Example fit coefficients
+curve(x) = sum(coef .* spl.bspline_basis(x, knots, 2))
+mu = curve.([0.5, 1., 1.5])  # [0.125, 0.5, 0.875]
+slope = sum(coef .* spl.bspline_derivative(0.5, knots, 2, 1))  # 0.5
+area = sum(coef .* spl.bspline_integral(0, 2, knots, 2))  # 1
+roughness = sum(coef .* (spl.bspline_penalty(knots, 2, 2) * coef))  # 2
+```
+
+#### Thin-plate splines
+
+##### Functions
 
 | Function | Arguments | Description | Domains |
 |---|---|---|---|
@@ -746,17 +1144,26 @@ spl = standard_module("splines", "0.1")
 | [`thinplate_penalty`](#thinplate-penalty) | `centers` | Thin-plate roughness matrix | nonempty real vector |
 
 <a id="thinplate-basis"></a>**`thinplate_basis(x, centers)`** — returns
-$[K(x,c_1),\ldots,K(x,c_n),1,x]$, where $K(u,v)=|u-v|^3/12$ and
-$c_1,\ldots,c_n$ are the entries of `centers`. This is the one-dimensional
-thin-plate basis with second-derivative penalty.
+$[K(x,c_1),\ldots,K(x,c_n),1,x]$ for real `x` and a nonempty real vector of
+centers, with $K(u,v)=|u-v|^3/12$.
 
-<a id="thinplate-penalty"></a>**`thinplate_penalty(centers)`** — returns the
-$(n+2)\times(n+2)$ symmetric matrix whose first $n\times n$ block is
-$K(c_i,c_j)$ and whose remaining entries are zero. For coefficients
-$a_1,\ldots,a_n,b_0,b_1$ satisfying $\sum_i a_i=\sum_i a_i c_i=0$, its quadratic
-form equals the integral over the reals of the squared second derivative
-of the corresponding spline. The raw matrix need not be positive
-semidefinite outside this constrained subspace.
+<a id="thinplate-penalty"></a>**`thinplate_penalty(centers)`** — returns the symmetric
+$(n+2)\times(n+2)$ matrix with leading block $K(c_i,c_j)$ and zeros elsewhere.
+For radial weights $a_i$ with $\sum_i a_i=\sum_i a_i c_i=0$, the quadratic form
+integrates the squared second derivative over the reals. The matrix can be
+indefinite outside that subspace.
+
+##### Example usage
+
+The first three coefficients are radial weights that satisfy both constraints.
+The last two give the intercept and slope and contribute nothing to the penalty.
+
+```flatppl
+centers = [0, 1, 2]
+coef = [1., -2., 1., 2., 0.5]
+value = sum(coef .* spl.thinplate_basis(1, centers))  # 8/3
+roughness = sum(coef .* (spl.thinplate_penalty(centers) * coef))  # 2/3
+```
 
 ### Module `distances`
 
@@ -807,8 +1214,4 @@ Returns an $N \times M$ matrix $\mathbf{D}$ where the $D_{i,j} = \text{distance}
 <a id="minkowski"></a>**`minkowski(u, v, p)`** — Computes the $L_p$ Minkowski distance $\left(\sum_i |u_i - v_i|^p\right)^{1/p}$.
 
 <a id="jensenshannon"></a>**`jensenshannon(u, v)`** — Computes the Jensen-Shannon distance $\sqrt{\frac{1}{2} D_{KL}(u \parallel m) + \frac{1}{2} D_{KL}(v \parallel m)}$ between two probability vectors $u$ and $v$ where $m = \frac{u + v}{2}$.
-A component of $u$ or $v$ may be zero, so the Kullback-Leibler terms use the standard
-convention $0 \log 0 = 0$, equivalently $0 \log(0/q) = 0$, which extends $x \log x$
-continuously to $x = 0$ ([Cover & Thomas (2006)](17-references.md#cover2006)).
-A zero component of $m$ forces that component of both $u$ and $v$ to zero, so no term
-divides a positive value by zero. 
+Terms with a zero numerator contribute zero ([Cover & Thomas (2006)](17-references.md#cover2006)).

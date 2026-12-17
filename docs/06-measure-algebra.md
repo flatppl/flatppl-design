@@ -199,7 +199,7 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
 | Construct | Arguments | Description |
 |---|---|---|
 | [`superpose`](#superpose) | `M1, M2, ...` | measure addition $M_1 + M_2 + \cdots$ |
-| [`ksuperpose`](#ksuperpose) | `kernel, weights` | weighted-superposition lift; applied to a parameter family yields $\sum_i w_i\,\kappa(\theta_i)$ |
+| [`ksuperpose`](#ksuperpose) | `kernel, weights, parameters...` | weighted superposition $\sum_i w_i\,\kappa(\theta_i)$ of the kernel, weights and parameters broadcast together |
 
 - **`superpose(M1, M2, ...)`**<a id="superpose"></a> — measure addition:
   $\nu(A) = M_1(A) + M_2(A) + \ldots$ All components must share the same variate
@@ -207,7 +207,7 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
 
   ```flatppl
   intensity = superpose(weighted(amplitude, signal_shape), bkg_shape)
-  events ~ PoissonProcess(intensity = intensity)
+  events ~ PoissonProcess(intensity)
   ```
 
   To build a normalized mixture distribution, use
@@ -230,22 +230,19 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
   `ksuperpose`, or indexed across a `superpose` as
   `weighted(p[1], M1), ..., weighted(p[n], Mn)`, where the index literals are
   exactly `1` through `n`, each written once and all indexing the same node `p`.
+  For `ksuperpose`, a form is recognized only when its broadcast does not expand the
+  weights.
 
-- **`ksuperpose(kernel, weights)`**<a id="ksuperpose"></a> — lifts a kernel to a weighted
-  mixture: applied to a parameter family it yields $\nu = \sum_i w_i\,\kappa(\theta_i)$,
-  one component per weight ($N$ of them, not necessarily statically known), with
-  $\theta_i$ the parameters of component $i$. Each collection argument — passed as to
-  [`broadcast`](04-design.md#sec:broadcasting), or as one table whose columns are the
-  parameters — stacks one value per component along one extra leading axis: a scalar
-  parameter takes a length-$N$ vector, a vector parameter an $N \times d$ matrix, a matrix
-  parameter an $N \times d \times d$ array, and any other axis structure is a static error.
-  A non-collection argument, or a collection whose leading axis has size one, is shared by
-  every component. The weights must be non-negative but need not sum to one.
-  The [normalization rule above](#superpose) applies when every component is a
-  probability measure. For example:
+- **`ksuperpose(kernel, weights, parameters...)`**<a id="ksuperpose"></a> — the weighted
+  sum of the measures a kernel yields at several parameter values, such as a mixture
+  distribution: $\nu = \sum_i w_i\,\kappa(\theta_i)$. The weights and parameters are given
+  as for a [`broadcast`](04-design.md#sec:broadcasting) of the kernel in which `weights`
+  takes part; each element $i$ of the broadcast contributes the component $\kappa(\theta_i)$
+  with weight $w_i$, and the components are added rather than combined into a product. The
+  weights must be non-negative but need not sum to one. For example:
 
   ```flatppl
-  mix = normalize(ksuperpose(Normal, weights)(mu = means, sigma = sigmas))
+  mix = normalize(ksuperpose(Normal, weights, mu = means, sigma = sigmas))
   ```
 
 #### Independent composition
@@ -314,6 +311,44 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
   ```flatppl
   obs ~ iid(Normal(mu = a, sigma = b), 100)
   ```
+
+#### Poisson processes
+
+| Construct | Arguments | Description |
+|---|---|---|
+| [`PoissonProcess`](#poissonprocess) | `intensity` | Poisson point process with intensity measure `intensity` |
+| [`BinnedPoissonProcess`](#binnedpoissonprocess) | `bins`, `intensity` | bin counts of `PoissonProcess(intensity)` |
+
+- **`PoissonProcess(intensity)`**<a id="poissonprocess"></a> — the (inhomogeneous)
+  [Poisson point process](https://en.wikipedia.org/wiki/Poisson_point_process) with
+  intensity `intensity`, a finite-mass measure or kernel over scalar or record-valued
+  points. Variates are arrays (scalar points) or tables (record-valued points), and
+  their order carries no meaning.
+
+  For a closed intensity $\mu$ with reference measure $\rho$, total mass
+  $\Lambda = \mathrm{totalmass}(\mu)$ and density
+  $\lambda(t) = \mathrm{densityof}(\mu, t)$, the density of $k$ points
+  $t_1, \ldots, t_k$ is
+
+  $$e^{-\Lambda}\prod_{i=1}^{k}\lambda(t_i).$$
+
+  The variate stands for the set of points, with multiplicities, so there is no $k!$ factor. For a kernel
+  intensity, this holds for each closed output measure. A sample draws
+  `k ~ Poisson(totalmass(intensity))`, then `k` IID points from
+  `normalize(intensity)`.
+
+- **`BinnedPoissonProcess(bins, intensity)`**<a id="binnedpoissonprocess"></a> — the
+  bin counts of `PoissonProcess(intensity)`. `bins` has the format of
+  [`bincounts`](07-functions.md#bincounts), and `intensity` is a finite-mass measure or
+  kernel over the event space. Variates are integer count arrays. At fixed `bins`, it
+  is equivalent to `pushfwd(fn(bincounts(bins, _)), PoissonProcess(intensity))`, or,
+  for record-valued events with fields matching the bin coordinates, to
+  `pushfwd(fn(bincounts(bins, record(_))), PoissonProcess(intensity))`.
+
+  The bins are pairwise disjoint, so `BinnedPoissonProcess(bins, intensity)` is
+  equivalent to `broadcast(Poisson, m)`. Here `m` has the shape of the count array,
+  and `m[k]` is the mass of the intensity on the `k`-th bin of `bincounts`. For a
+  record of edge vectors, a bin is the product of one bin per field.
 
 #### Dependent composition
 
@@ -574,12 +609,15 @@ $$\log \mathrm{densityof}(\mathrm{pushfwd}(f, M), y) = \log \mathrm{densityof}(M
 
 equivalently $\mathrm{densityof}(\mathrm{pushfwd}(f, M), y) = \mathrm{densityof}(M, f^{-1}(y)) \cdot \exp\!\left(-\mathrm{logvolume}(f^{-1}(y))\right)$. The forward log-volume is evaluated at the preimage $f^{-1}(y)$ and **subtracted** (e.g. for `exp_bijection`, `logvolume = identity`, giving the log-normal density $\log \mathrm{densityof}(M, \log y) - \log y$).
 
-For an injective map between spaces with counting reference measures, the
-forward `logvolume` is zero on the source support: point masses are preserved.
+For an injective map of a measure with a counting reference measure, the
+reference measure of the pushforward is the counting measure on the image of
+the source support, and the forward `logvolume` is zero: point masses are
+preserved. For example, `pushfwd(exp, Poisson(rate = 3))` has mass
+$\mathrm{Pois}(k;\,3)$ at $e^k$.
 
 Engines must support density evaluation in the following three cases:
 
-1. **Known-bijection registry.** Every conforming engine must recognize a fixed set of built-in bijections by name — `exp`/`log`, `log10`, `log1p`/`expm1`, `logit`/`invlogit`, `probit`/`invprobit`, `atan`, `sinh`/`asinh`, `tanh`, affine maps composed from `add`/`sub`/`neg`/`mul`/`divide` (with nonzero scaling), `pow` with finite nonzero literal exponent (of which `sqrt` = `pow(_, 1/2)` is a case), and matrix-vector affine maps such as `mu + lower_cholesky(cov) * _` — together with every explicitly `bijection`-annotated user function. For these, density evaluation is analytic using the recorded inverse and forward log-volume. A domain-restricted forward — `log`/`log10` on `posreals`, `sqrt` (and `pow`) on `nonnegreals`, `log1p` on `interval(-1, inf)`, `logit`/`probit` on `interval(0, 1)` — additionally requires the base measure's support to lie within that domain; where it does not, density evaluation is refused rather than yielding a silently sub-probability measure. The registry also contains every [`valuemap`](07-functions.md#valuemap), and it is closed under `fchain` composition and under `inverseof`. The same registry defines the statically known inverses available to [`inverseof`](04-design.md#inverseof), so `pushfwd` density evaluation and `inverseof` share one notion of a known inverse.
+1. **Known-bijection registry.** Every conforming engine must recognize a fixed set of built-in bijections by name — `exp`/`log`, `log10`, `log1p`/`expm1`, `logit`/`invlogit`, `probit`/`invprobit`, `atan`, `sinh`/`asinh`, `tanh`, affine maps composed from `add`/`sub`/`neg`/`mul`/`divide` (with nonzero scaling), `pow` with finite nonzero literal exponent (of which `sqrt` = `pow(_, 1/2)` is a case), and matrix-vector affine maps such as `mu + lower_cholesky(cov) * _` — together with every explicitly `bijection`-annotated user function. For these, density evaluation is analytic using the recorded inverse and forward log-volume. A domain-restricted forward — `log`/`log10` on `posreals`, `sqrt` (and `pow`, except odd integer exponents) on `nonnegreals`, `log1p` on `interval(-1, inf)`, `logit`/`probit` on `interval(0, 1)` — additionally requires the base measure's support to lie within that domain; where it does not, density evaluation is refused rather than yielding a silently sub-probability measure. The registry also contains every [`valuemap`](07-functions.md#valuemap), and it is closed under `fchain` composition and under `inverseof`. The same registry defines the statically known inverses available to [`inverseof`](04-design.md#inverseof), so `pushfwd` density evaluation and `inverseof` share one notion of a known inverse.
 
    `cis` and zero-exponent powers are outside this registry: `cis` is periodic on
    `reals`, and a zero-exponent power is constant wherever it is defined.
@@ -600,11 +638,16 @@ The density of a composed measure is determined by the measure-algebra definitio
 - `superpose` (measure addition): $\log\mathrm{densityof}(\mathrm{superpose}(M_1,\allowbreak \dots, M_k), x) = \mathrm{logsumexp}_k\, \log\mathrm{densityof}(M_k, x)$.
   This sum requires all constituent densities to be expressed w.r.t. the same
   reference measure. Density values taken w.r.t. different references cannot
-  be added directly.
-- `ksuperpose` (weighted measure addition over the parameter family): $\log\mathrm{densityof}(\mathrm{ksuperpose}(\kappa,\allowbreak w)(\theta), x) = \mathrm{logsumexp}_{i}\allowbreak\left(\log w_i + \log\mathrm{densityof}(\kappa(\theta_i), x)\right)$, so a zero weight contributes $-\infty$ and drops out. All components come from one kernel and so share one reference measure — the mixture's.
+  be added directly. Atoms `Dirac(value = c)`, for `c` in a finite set $C$, added
+  to measures absolutely continuous w.r.t. `Lebesgue` share the reference
+  $\sum_{c \in C} \delta_c + \mathrm{Lebesgue}$. W.r.t. it, the atom at $c$ has
+  density $1$ at $x = c$ and $0$ elsewhere, and a measure with Lebesgue density
+  $m$ has density $m(x)$ for $x \notin C$ and $0$ on $C$.
+- `ksuperpose` (weighted measure addition over the components): $\log\mathrm{densityof}(\mathrm{ksuperpose}(\kappa,\allowbreak w,\allowbreak \theta), x) = \mathrm{logsumexp}_{i}\allowbreak\left(\log w_i + \log\mathrm{densityof}(\kappa(\theta_i), x)\right)$, so a zero weight contributes $-\infty$ and drops out. All components come from one kernel and so share one reference measure — the mixture's. For a table `T` with one column per input of a kernel `K` that does not accept a lone positional argument, and positive weights `w`, `logdensityof(ksuperpose(K, w, T), x)` is equivalent to `logsumexp(log.(w) .+ logdensityof.(likelihoodof(K, x), T))`.
 - `normalize` (from $M / Z$): $\log\mathrm{densityof}(\mathrm{normalize}(M), x) = \log\mathrm{densityof}(M, x) - \log Z$, with $Z = \mathrm{totalmass}(M)$ finite and nonzero.
 - `tilt`: $\log\mathrm{densityof}(\mathrm{tilt}(M, B), x) = \log\mathrm{densityof}(M, x) + \log\mathrm{densityof}(B, x) - \log Z$, where $Z = \int \mathrm{densityof}(M, x)\,dB(x)$ is finite and positive.
 - `truncate` (from $\nu(A) = M(A \cap S)$): $\log\mathrm{densityof}(\mathrm{truncate}(M, S), x)$ is $\log\mathrm{densityof}(M, x)$ for $x \in S$ and $-\infty$ otherwise.
+- `PoissonProcess` and `BinnedPoissonProcess` (from their [definitions](#poisson-processes)): $\log\mathrm{densityof}(\mathrm{PoissonProcess}(\mu), t) = -\mathrm{totalmass}(\mu) + \sum_{i} \log\mathrm{densityof}(\mu, t_i)$, and `BinnedPoissonProcess` reduces to `broadcast(Poisson, m)` with the bin masses `m`.
 - `joint` and `iid` (independent products): $\log\mathrm{densityof}(\mathrm{joint}(M_1,\allowbreak M_2), [x_1, x_2]) = \log\mathrm{densityof}(M_1, x_1) + \log\mathrm{densityof}(M_2, x_2)$, and $\log\mathrm{densityof}(\mathrm{iid}(M, n), x) = \sum_i \log\mathrm{densityof}(M, x_i)$.
 - `jointchain` (the product of the constituent conditional densities): $\log\mathrm{densityof}(\mathrm{jointchain}(M,\allowbreak K), [a, b]) = \log\mathrm{densityof}(M, a) + \log\mathrm{densityof}(K(a), b)$.
 - `markovchain` and `kscan` (the product of the step conditional densities, the initial value contributing no factor): $\log\mathrm{densityof}(\mathrm{markovchain}(\kappa,\allowbreak \text{init}, n), \text{traj}) = \sum_{i=1}^{n} \log\mathrm{densityof}(\kappa(\text{traj}_{i-1}), \text{traj}_i)$ with $\text{traj}_0 = \text{init}$, and likewise for $\mathrm{kscan}(\kappa, \text{init}, \text{xs})$ over $i = 1, \dots, \mathrm{lengthof}(\text{xs})$ with the step kernel $\kappa(\text{traj}_{i-1}, \text{xs}_i)$.
@@ -665,7 +708,7 @@ obs_events = [1.2, 3.4, 5.1, -1.5, 2.8]
 
 R = interval(-3.0, 3.0)
 obs_R = filter(fn(_ in R), obs_events)
-model_R = PoissonProcess(intensity = truncate(intensity, R))
+model_R = PoissonProcess(truncate(intensity, R))
 L_R = likelihoodof(functionof(model_R), obs_R)
 ```
 
