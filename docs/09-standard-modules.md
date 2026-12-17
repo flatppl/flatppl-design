@@ -1207,7 +1207,7 @@ A rotation $R\in SO(3)$ acts on column vectors by $v\mapsto Rv$.
 
 The polar angle $\theta\in[0,\pi]$ is measured from $+z$.
 The azimuth $\phi$ runs from $+x$ towards $+y$.
-For $v=(x,y,z)$, inverse maps use $\phi=\operatorname{atan2}(y,x)\in(-\pi,\pi]$ off the $z$-axis and
+For $v=(x,y,z)$, inverse maps use $\phi=\operatorname{atan2}(y,x)$ off the $z$-axis and
 $\phi=0$ on it. At the origin $\theta=0$.
 The unit direction is
 $d(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$.
@@ -1248,7 +1248,7 @@ Thus `g.from_euler_zyx(c, b, a)` equals $R_z(c)R_y(b)R_x(a)$ and acts first
 about $x$ by $a$, then about $y$ by $b$, then about $z$ by $c$.
 
 Each inverse returns a record with fields `alpha`, `beta`, `gamma`.
-The outer angles use the `atan2` branch in $(-\pi,\pi]$.
+The outer angles use the `atan2` branch in $[-\pi,\pi]$.
 At either endpoint of the stated $\beta$ range, $\gamma=0$ and
 $\alpha$ reproduces $R$.
 
