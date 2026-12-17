@@ -1191,14 +1191,16 @@ Terms with a zero numerator contribute zero ([Cover & Thomas (2006)](17-referenc
 
 ### Module `geometry`
 
-The `geometry` module provides three-dimensional coordinate and rotation conversions.
+The `geometry` module defines geometric value sets and three-dimensional
+coordinate and rotation conversions.
 
 ```flatppl
 g = standard_module("geometry", "0.1")
 R = g.from_euler_zyx(0.4, 0.7, 0.2)
+direction ~ Uniform(g.unitvector(3))
 ```
 
-Coordinates are right-handed and angles are in radians.
+For conversions, coordinates are right-handed and angles are in radians.
 Conversion inputs have finite real components. Vectors are one-dimensional
 arrays of length three unless specified otherwise.
 A rotation $R\in SO(3)$ acts on column vectors by $v\mapsto Rv$.
@@ -1302,3 +1304,51 @@ log-volume for $|z|<1$.
 | <a id="axis_angle_logvolume"></a>[`axis_angle_logvolume`](#axis_angle_logvolume) | `angle` | $2\log\sin(a/2)-\log(2\pi^2)$ | $0<a<\pi$ |
 | <a id="rotation_vector_logvolume"></a>[`rotation_vector_logvolume`](#rotation_vector_logvolume) | `v` | $2\log(\sin(s)/s)-C$, extended by $-C$ at zero | $s=\lVert v\rVert/2<\pi/2$ |
 | <a id="rodrigues_logvolume"></a>[`rodrigues_logvolume`](#rodrigues_logvolume) | `v` | $-2\log(\pi(1+\lVert v\rVert^2))$ | vector |
+
+#### <a id="geometry-sets"></a>Value sets
+
+The table gives the free dimension $d$ and reference measure
+[`Lebesgue`](06-measure-algebra.md#lebesgue) for integers $n\ge1$ and $1\le k\le n$.
+
+| Construct | Arguments | Members | $d$ | Reference measure |
+|---|---|---|---|---|
+| <a id="unitvector"></a>[`unitvector`](#unitvector) | `n` | Real unit $n$-vectors | $n-1$ | Surface area |
+| <a id="unitball"></a>[`unitball`](#unitball) | `n` | Real $n$-vectors of norm at most one | $n$ | Euclidean volume |
+| <a id="rotation"></a>[`rotation`](#rotation) | `n` | Real orthogonal $n\times n$ matrices of determinant $+1$ | $n(n-1)/2$ | Normalized Haar measure on $SO(n)$ |
+| <a id="orthonormal"></a>[`orthonormal`](#orthonormal) | `n`, `k` | Real $n\times k$ matrices $X$ with $X^\top X=I_k$ | $nk-k(k+1)/2$ | Left $O(n)$-invariant probability measure |
+
+The sphere has area $A_n=nV_n$, where [$V_n$](03-value-types.md#unit-ball-volume)
+is the unit ball volume. Each point of `unitvector(1)` has mass one.
+Each orientation of `orthonormal(n, n)` has probability $1/2$.
+
+#### <a id="geometry-charts"></a>Standard unconstraining charts
+
+The [standard charts](03-value-types.md#sec:standard-charts) apply for
+$d>0$. For vectors, let $r^2=u^\top u$. The stereographic chart omits $-e_n$.
+
+| Set | Constrain $x=T(u)$ | Unconstrain $T^{-1}(x)$ | $L(u)$ |
+|---|---|---|---|
+| [`unitvector(n)`](#unitvector) | $(2u,1-r^2)/(1+r^2)$ | $x_{1:n-1}/(1+x_n)$ | $(n-1)\log(2/(1+r^2))$ |
+| [`unitball(n)`](#unitball) | $u/\sqrt{1+r^2}$ | $x/\sqrt{1-x^\top x}$ | $-\frac{n+2}{2}\log(1+r^2)$ |
+
+The Cayley chart covers [`rotation(n)`](#rotation) with $k=n$ and
+[`orthonormal(n, k)`](#orthonormal) with $k<n$, up to null sets.
+Let $E$ contain the first $k$ columns of $I_n$. The skew-symmetric
+matrix $A$ has entries $u$ below the diagonal in these columns, in row
+order. Its trailing $(n-k)\times(n-k)$ block vanishes.
+For `rotation(3)` the Rodrigues convention gives $(A_{21},A_{31},A_{32})=(u_3,-u_2,u_1)$ instead.
+$$
+\begin{aligned}
+X=T(u)&=(2(I_n-A)^{-1}-I_n)E,\\
+L(u)&=d\log 2-(n-1)\log\lvert\det(I_n-A)\rvert
+-\sum_{m=\max(2,n-k+1)}^n\log A_m.
+\end{aligned}
+$$
+Where $H=(I_k+E^\top X)^{-1}$ exists, $A$ has upper left block $H^\top-H$
+and lower left block given by the last $n-k$ rows of $XH$.
+
+For `orthonormal(n, n)`, use row order with $t=1+u_1\ne0$ and $A_{21}=\log|t|$.
+The chart multiplies the last column of $X$ by $\operatorname{sign}(t)$
+and replaces $L$ by $L-\log(2|t|)$.
+The inverse multiplies the last column of the frame $Y$ by $s=\det Y$
+before Cayley inversion, then sets $u_1=s\exp(A_{21})-1$.

@@ -32,11 +32,10 @@ In FlatPPL, kernels are represented as functions that map value points to measur
 
 The classical Giry monad ([Giry, 1982](17-references.md#giry1982)) operates on probability measures, which are normalized. FlatPPL extends this to s-finite measures in general, e.g. to represent non-normalized posteriors and intensity measures. [Staton et al. (2016)](17-references.md#staton2016) and [Staton (2017)](17-references.md#staton2017) provide the formal basis for this extension.
 
-**Density convention.** All density formulas in this section are with respect to a
-reference measure implied by the constituent distribution types: Lebesgue for continuous
-variates, counting measure for discrete variates. When a kernel $\kappa(\theta)$ is
-parameterized by $\theta$, the family is assumed dominated by a single
-$\theta$-independent reference measure.
+**Density convention.** Densities use the reference measure of the set or
+distribution. The defaults are Lebesgue measure for continuous variates and
+counting measure for discrete variates. Densities of a kernel $\kappa(\theta)$
+require a common reference measure independent of $\theta$.
 
 **Singular laws.** A law has no density with respect to a reference measure
 unless it is absolutely continuous with respect to that measure. Deterministic
@@ -75,20 +74,20 @@ The Giry-style measure monad is defined by two operations:
 
 | Construct | Arguments | Description |
 |---|---|---|
-| [`Lebesgue`](#lebesgue) | `support` | canonical continuous reference measure on `support` |
+| [`Lebesgue`](#lebesgue) | `support` | canonical reference measure on `support` |
 | [`Counting`](#counting) | `support` | counting measure on integers, restricted to `support`; discrete reference |
 | [`Dirac`](#dirac) | `value` | point-mass probability measure at `value` (monad unit) |
 
 FlatPPL provides three fundamental measures: the reference measures `Lebesgue` and
 `Counting`, and the point-mass measure `Dirac`.
 
-- `Lebesgue(support = S)`<a id="lebesgue"></a> — the canonical continuous reference measure on
-  the support set `S`, restricted to `S`. For full-dimensional subsets of
-  Euclidean or product spaces this is the ordinary Lebesgue measure on the
-  ambient space. For lower-dimensional embedded affine sets such as
-  `stdsimplex(n)` and `zerosum(n)`, it is the coordinate Lebesgue measure of
-  the set's free coordinates (see [sets](03-value-types.md#sets)), not its
-  surface area.
+- `Lebesgue(support = S)`<a id="lebesgue"></a> — the canonical reference measure on `S`.
+  Full-dimensional sets use ordinary Lebesgue measure restricted to `S`.
+  Standard simplices, zero-sum vectors and [matrix sets](03-value-types.md#posdef)
+  use Lebesgue measure on their [free coordinates](03-value-types.md#sets).
+  [Geometric sets](09-standard-modules.md#geometry-sets) specify their own
+  measures, including point masses for the specified zero-dimensional sets.
+  Cartesian products and powers use the product of the factor measures.
 
   `S` may be any FlatPPL set: one-dimensional
   (e.g. `reals`, `interval(0, 1)`, `posreals`), a Cartesian power
@@ -98,8 +97,8 @@ FlatPPL provides three fundamental measures: the reference measures `Lebesgue` a
   [sets](03-value-types.md#sets)).
   
   `iid(Lebesgue(reals), n)` is equivalent to `Lebesgue(cartpow(reals, n))`.
-- `Counting(support = S)`<a id="counting"></a> — the counting measure on $\mathbb{Z}$, restricted to support
-  `S`. Mass 1 at every integer in `S`. Reference measure for all discrete distributions.
+- `Counting(support = S)`<a id="counting"></a> — the counting measure on $\mathbb Z$
+  restricted to `S`, with unit mass at each integer in `S`.
 - `Dirac(value = v)`<a id="dirac"></a> — point-mass probability measure at `v` for any variate type.
 
 The predefined constants `reals` (equivalent to `interval(-inf, inf)`) and `integers`
@@ -630,13 +629,20 @@ The density of a composed measure is determined by the measure-algebra definitio
 
 - `weighted` / `logweighted` (from $\mathrm{d}\nu = \text{weight}\cdot\mathrm{d}M$): $\log\mathrm{densityof}(\mathrm{weighted}(w, M), x) = \log w(x) + \log\mathrm{densityof}(M, x)$, and $\log\mathrm{densityof}(\mathrm{logweighted}(\ell,\allowbreak M), x) = \ell(x) + \log\mathrm{densityof}(M, x)$, where $w$ and $\ell$ are a constant or a function of the variate.
 - `superpose` (measure addition): $\log\mathrm{densityof}(\mathrm{superpose}(M_1,\allowbreak \dots, M_k), x) = \mathrm{logsumexp}_k\, \log\mathrm{densityof}(M_k, x)$.
-  This sum requires all constituent densities to be expressed w.r.t. the same
-  reference measure. Density values taken w.r.t. different references cannot
-  be added directly. Atoms `Dirac(value = c)`, for `c` in a finite set $C$, added
-  to measures absolutely continuous w.r.t. `Lebesgue` share the reference
-  $\sum_{c \in C} \delta_c + \mathrm{Lebesgue}$. W.r.t. it, the atom at $c$ has
-  density $1$ at $x = c$ and $0$ elsewhere, and a measure with Lebesgue density
-  $m$ has density $m(x)$ for $x \notin C$ and $0$ on $C$.
+  The summands require a common reference measure. For
+  [`rotation(n)`](09-standard-modules.md#rotation) and
+  [`orthonormal(n, n)`](09-standard-modules.md#orthonormal) together,
+  the reference is normalized Haar measure on $O(n)$. Densities relative to
+  $SO(n)$ acquire a factor of two on proper rotations and vanish on reflections.
+  Engines refuse density evaluation if they cannot establish a common
+  reference and convert each density to it.
+
+  For atoms `Dirac(value = c)`
+  on a finite set $C$ and measures with densities relative to $\lambda=$ `Lebesgue(S)`,
+  the reference is $\lambda+\sum_{c\in C}\delta_c$.
+  At $c\in C$, let $a=\lambda(\{c\})$. The atom $\delta_c$ has density
+  $1/(1+a)$ there and zero elsewhere. A $\lambda$-density $m$ becomes
+  $a\,m(c)/(1+a)$ at $c$ (zero if $a=0$) and remains $m(x)$ outside $C$.
 - `ksuperpose` (weighted measure addition over the components): $\log\mathrm{densityof}(\mathrm{ksuperpose}(\kappa,\allowbreak w,\allowbreak \theta), x) = \mathrm{logsumexp}_{i}\allowbreak\left(\log w_i + \log\mathrm{densityof}(\kappa(\theta_i), x)\right)$, so a zero weight contributes $-\infty$ and drops out. All components come from one kernel and so share one reference measure — the mixture's. For a table `T` with one column per input of a kernel `K` that does not accept a lone positional argument, and positive weights `w`, `logdensityof(ksuperpose(K, w, T), x)` is equivalent to `logsumexp(log.(w) .+ logdensityof.(likelihoodof(K, x), T))`.
 - `normalize` (from $M / Z$): $\log\mathrm{densityof}(\mathrm{normalize}(M), x) = \log\mathrm{densityof}(M, x) - \log Z$, with $Z = \mathrm{totalmass}(M)$ finite and nonzero.
 - `tilt`: $\log\mathrm{densityof}(\mathrm{tilt}(M, B), x) = \log\mathrm{densityof}(M, x) + \log\mathrm{densityof}(B, x) - \log Z$, where $Z = \int \mathrm{densityof}(M, x)\,dB(x)$ is finite and positive.
