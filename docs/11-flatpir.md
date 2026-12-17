@@ -200,8 +200,8 @@ module references — have no value set and carry `%unknown` (distinct from
 `stdsimplex(n)` or `cartpow(S, n)`) must agree with the node's structural shape,
 using `%dynamic` for a load- or runtime-fixed dimension as `%array` does.
 The slot omits module aliases. With `g` bound to `geometry`,
-`(%call (%ref g unitvector) 3)` gives `(unitvector 3)` in this slot.
-Frames use `(orthonormal n k)`.
+`(%call (%ref g unitvector) 3)` gives `(unitvector 3)` in this slot,
+and `(%call (%ref g orthonormal) n k)` gives `(orthonormal n k)`.
 Producers include distribution supports (the §08 Domain/Support column),
 `elementof`/`truncate` set arguments, and normalization functions
 (`softmax(v)` lies in `stdsimplex(n)`); consumers include the

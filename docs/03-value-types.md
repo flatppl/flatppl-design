@@ -307,7 +307,7 @@ $\operatorname{logit}(p) = \log(p/(1-p))$.
 | [`interval(a, b)`](#interval), finite $a < b$ | $1$ | $a + (b-a)\sigma(u)$ | $\operatorname{logit}((x-a)/(b-a))$ | $\log(b-a) + \log\sigma(u) + \log\sigma(-u)$ |
 | [`ordered(n)`](#ordered), $n \geq 1$ | $n$ | $x_1 = u_1$, $x_i = x_{i-1} + e^{u_i}$ for $i \geq 2$ | $u_1 = x_1$, $u_i = \log(x_i-x_{i-1})$ for $i \geq 2$ | $\sum_{i=2}^n u_i$ |
 | [`posordered(n)`](#posordered) | $n$ | $x_0=0$, $x_i=x_{i-1}+e^{u_i}$ | $u_i=\log(x_i-x_{i-1})$ | $\sum_{i=1}^n u_i$ |
-| [`zerosum(n)`](#zerosum), $n \geq 2$ | $n-1$ | $(u_1, \ldots, u_{n-1}, -\sum_{i<n}u_i)$ | $(x_1, \ldots, x_{n-1})$ | $0$ |
+| [`zerosum(n)`](#zerosum), $n \geq 2$ | $n-1$ | $(u_1, \ldots, u_{n-1}, -\sum_{i=1}^{n-1}u_i)$ | $(x_1, \ldots, x_{n-1})$ | $0$ |
 
 [`unitinterval`](#unitinterval) uses the chart for [`interval(0, 1)`](#interval).
 
@@ -341,6 +341,7 @@ For both correlation sets, $u_{ij}=\operatorname{asinh}(B_{ij}/\sqrt{\sum_{h=j+1
 [Cartesian powers](#cartpow) and [products](#cartprod) apply the component charts independently,
 preserving the array or record structure. Free dimensions and log-volumes add.
 The [geometric charts](09-standard-modules.md#geometry-charts) complete the list.
+No standard chart is specified for other sets.
 The respective charts omit interval endpoints, simplex faces and the sphere
 bounding the unit ball.
 Clipping is implementation-specific.

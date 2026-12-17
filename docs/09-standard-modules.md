@@ -1312,10 +1312,10 @@ The table gives the free dimension $d$ and reference measure
 
 | Construct | Arguments | Members | $d$ | Reference measure |
 |---|---|---|---|---|
-| `unitvector` | `n` | <a id="unitvector"></a>Real unit $n$-vectors | $n-1$ | Surface area |
-| `unitball` | `n` | <a id="unitball"></a>Real $n$-vectors of norm at most one | $n$ | Euclidean volume |
-| `rotation` | `n` | <a id="rotation"></a>Real orthogonal $n\times n$ matrices of determinant $+1$ | $n(n-1)/2$ | Normalized Haar measure on $SO(n)$ |
-| `orthonormal` | `n`, `k` | <a id="orthonormal"></a>Real $n\times k$ matrices $X$ with $X^\top X=I_k$ | $nk-k(k+1)/2$ | Left $O(n)$-invariant probability measure |
+| <a id="unitvector"></a>[`unitvector`](#unitvector) | `n` | Real unit $n$-vectors | $n-1$ | Surface area |
+| <a id="unitball"></a>[`unitball`](#unitball) | `n` | Real $n$-vectors of norm at most one | $n$ | Euclidean volume |
+| <a id="rotation"></a>[`rotation`](#rotation) | `n` | Real orthogonal $n\times n$ matrices of determinant $+1$ | $n(n-1)/2$ | Normalized Haar measure on $SO(n)$ |
+| <a id="orthonormal"></a>[`orthonormal`](#orthonormal) | `n`, `k` | Real $n\times k$ matrices $X$ with $X^\top X=I_k$ | $nk-k(k+1)/2$ | Left $O(n)$-invariant probability measure |
 
 The sphere has area $A_n=nV_n$, where [$V_n$](03-value-types.md#unit-ball-volume)
 is the unit ball volume. Each point of `unitvector(1)` has mass one.
