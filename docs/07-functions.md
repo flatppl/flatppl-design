@@ -531,7 +531,7 @@ passes — ensuring the invariant is always validated.
 
 ### <a id="sec:derivative-products"></a>Automatic differentiation
 
-`jvp` and `vjp` differentiate an expression with respect to one or more named graph nodes. Let $J$ be the Jacobian of `value` in those variables. [Griewank and Walther (2008)](17-references.md#griewank2008)
+`jvp` and `vjp` differentiate an expression with respect to one or more named graph nodes ([Griewank & Walther, 2008](17-references.md#griewank2008)). Let $J$ be the Jacobian of `value` in those variables.
 
 | Operation | Arguments | Result |
 |---|---|---|
@@ -555,9 +555,10 @@ outputs = (y, dy)                   # (9.0, 12.0)
 
 The variables are distinct nodes with distinct labels. The [boundary naming syntax](04-design.md#sec:functionof) allows `a, c` as shorthand for `a = a, c = c`.
 All selected nodes act simultaneously as independent inputs at their current values, including fixed values. Each cuts the dependence on its own ancestors. An unused variable has zero derivative.
-The input tangent and returned cotangent have exactly those [record fields](03-value-types.md#records), in order. Tuple entries and table columns can be selected as named nodes.
+The input tangent and returned cotangent have exactly those [record fields](03-value-types.md#records), in order.
 The output tangent and supplied cotangent follow the structure of `value`.
 Other independent inputs and the supplied direction or weights are held fixed in the product.
+A derivative expression can itself be differentiated, so `jvp`, `vjp` and `gradient` nest.
 
 ```flatppl
 n = 5

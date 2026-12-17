@@ -156,7 +156,8 @@ Composite literal values are expressed via constructor calls (`(complex …)`,
 
 A **call** in FlatPIR is a built-in operation or a `(%call ...)` form invoking
 a callable value. Literals, references (`%ref`), FlatPIR structural
-wrappers (`%kwarg`, `%field`, `%assign`, `%meta`), boundary tags and boundary lists are not calls.
+wrappers (`%kwarg`, `%field`, `%assign`, `%meta`), and the input-origin tags and
+input lists of `functionof` / `kernelof` / `jvp` / `vjp` are not calls.
 
 Rewrites of a [derivative expression](07-functions.md#sec:derivative-products) preserve dependence on the selected nodes and the reference variate of each draw on a differentiated path.
 
@@ -320,7 +321,11 @@ positionally; user-defined callables reified without explicit boundary declarati
 are keyword-only
 (see [calling conventions](04-design.md#sec:calling-convention)).
 
-The following forms encode boundary names, field order or substitutions explicitly in FlatPIR.
+Some FlatPPL forms have FlatPIR shapes distinct from ordinary calls and have
+variadic keyword arguments which are syntactically the same or ordinary keyword
+arguments in surface FlatPPL, but structurally different since their order
+carries semantic meaning. Some of these forms also have a single leading
+positional argument:
 
 - `functionof` and `kernelof` take variadic kwargs that define the inputs of
   the reified callable (see [below](#reified-callables)). The bare-name boundary
