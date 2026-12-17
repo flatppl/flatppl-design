@@ -190,7 +190,7 @@ independently.
 The **value-set slot** records a sound statically inferred set containing the
 node's possible values, written in the [§03 value-set
 vocabulary](03-value-types.md#sec:valuetypes) (set constants, `interval`, `stdsimplex`,
-`ordered`, `zerosum`, `cartpow`, `cartprod`); for a measure-valued node it is the measure's support. The set must be
+`ordered`, `zerosum`, `finiteset`, `setof`, `cartpow`, `cartprod`); for a measure-valued node it is the measure's support. The set must be
 a subset of the type's natural extent (e.g. `reals` for `(%scalar real)`),
 defaulting to that extent when nothing tighter is known. It is ideally tight, but
 the vocabulary is not intersection-closed, so there may be no unique tightest
@@ -247,8 +247,8 @@ all metadata — while authored membership stays structural.
   marker is ill-formed.
 - `%any` — used where no concrete-type constraint is applicable, e.g. for the input
   of `fn(sum(_))`. Counterpart of the value-level set `anything`.
-- `(%scalar real)`, `(%scalar integer)`, `(%scalar boolean)`, `(%scalar complex)` — the
-  four scalar value types.
+- `(%scalar real)`, `(%scalar integer)`, `(%scalar boolean)`, `(%scalar complex)`,
+  `(%scalar string)` — the five scalar value types.
 - `(%array <ndims> <shape> <element-type>)` — arrays. `<ndims>` is the number of
   dimensions (axes), a positive integer literal (not `%dynamic`). Each entry in
   `<shape>` is a positive integer dimension size, or the placeholder `%dynamic` for
