@@ -1209,22 +1209,22 @@ A rotation $R\in SO(3)$ acts on column vectors by $v\mapsto Rv$.
 
 The polar angle $\theta\in[0,\pi]$ is measured from $+z$.
 The azimuth $\phi$ runs from $+x$ towards $+y$.
-For $v=(x,y,z)$, inverse maps use $\phi=\operatorname{atan2}(y,x)$ off the $z$-axis and
+For $v=(x,y,z)$, inverse maps use $\phi=\operatorname{atan2}(y,x)\in(-\pi,\pi]$ off the $z$-axis and
 $\phi=0$ on it. At the origin $\theta=0$.
 The unit direction is
 $d(\theta,\phi)=(\sin\theta\cos\phi,\sin\theta\sin\phi,\cos\theta)$.
 
 | Function | Arguments | Description | Domains |
 |-------------------------------------------------------|--------------------------|----------|---------|
-| `cylindrical_to_cartesian` | `rho`, `phi`, `z` | $(\rho\cos\phi,\rho\sin\phi,z)$ | $\rho\ge0$, real, real |
-| `cartesian_to_cylindrical` | `v` | Record `rho`, `phi`, `z` with $\rho=\sqrt{x^2+y^2}$ | vector |
-| `direction_from_angles` | `theta`, `phi` | $d(\theta,\phi)$ | polar angle, real |
-| `direction_from_cosine` | `z`, `phi` | $d(\arccos z,\phi)$ | $-1\le z\le1$, real |
-| `angles_from_direction` | `v` | Record `theta`, `phi` for $v/\lVert v\rVert$ | nonzero vector |
-| `spherical_to_cartesian` | `r`, `theta`, `phi` | $r\,d(\theta,\phi)$ | $r\ge0$, polar angle, real |
-| `cartesian_to_spherical` | `v` | Record `r`, `theta`, `phi` with $r=\lVert v\rVert$ | vector |
-| `stereographic_to_direction` | `u` | $(2u,1-s)/(1+s)$ where $s=u^\top u$ | $u\in\mathbb R^2$ |
-| `direction_to_stereographic` | `v` | Two-vector $(x,y)/(1+z)$ | unit vector, $z\ne-1$ |
+| <a id="cylindrical_to_cartesian"></a>[`cylindrical_to_cartesian`](#cylindrical_to_cartesian) | `rho`, `phi`, `z` | $(\rho\cos\phi,\rho\sin\phi,z)$ | $\rho\ge0$, real, real |
+| <a id="cartesian_to_cylindrical"></a>[`cartesian_to_cylindrical`](#cartesian_to_cylindrical) | `v` | Record `rho`, `phi`, `z` with $\rho=\sqrt{x^2+y^2}$ | vector |
+| <a id="direction_from_angles"></a>[`direction_from_angles`](#direction_from_angles) | `theta`, `phi` | $d(\theta,\phi)$ | polar angle, real |
+| <a id="direction_from_cosine"></a>[`direction_from_cosine`](#direction_from_cosine) | `z`, `phi` | $d(\arccos z,\phi)$ | $-1\le z\le1$, real |
+| <a id="angles_from_direction"></a>[`angles_from_direction`](#angles_from_direction) | `v` | Record `theta`, `phi` for $v/\lVert v\rVert$ | nonzero vector |
+| <a id="spherical_to_cartesian"></a>[`spherical_to_cartesian`](#spherical_to_cartesian) | `r`, `theta`, `phi` | $r\,d(\theta,\phi)$ | $r\ge0$, polar angle, real |
+| <a id="cartesian_to_spherical"></a>[`cartesian_to_spherical`](#cartesian_to_spherical) | `v` | Record `r`, `theta`, `phi` with $r=\lVert v\rVert$ | vector |
+| <a id="stereographic_to_direction"></a>[`stereographic_to_direction`](#stereographic_to_direction) | `u` | $(2u,1-s)/(1+s)$ where $s=u^\top u$ | $u\in\mathbb R^2$ |
+| <a id="direction_to_stereographic"></a>[`direction_to_stereographic`](#direction_to_stereographic) | `v` | Two-vector $(x,y)/(1+z)$ | unit vector, $z\ne-1$ |
 
 #### Rotations and tangent vectors
 
@@ -1234,32 +1234,32 @@ Define $t(n)=(n\times e)/\lVert n\times e\rVert$.
 
 | Function | Arguments | Description | Domains |
 |---|---|---|---|
-| `rotation_x`, `rotation_y`, `rotation_z` | `a` | Rotation through $a$ about the indicated positive axis | real |
-| `angular_distance` | `u`, `v` | Angle between $u$ and $v$ in $[0,\pi]$ | unit vectors |
-| `rotation_distance` | `A`, `B` | Angle of $A^\top B$ in $[0,\pi]$ | rotations |
-| `project_tangent` | `v`, `n` | $v-(v^\top n)n$ | vector, unit vector |
-| `tangent_frame` | `n` | Matrix with columns $t(n),n\times t(n),n$ | unit vector |
-| `rotation_between` | `u`, `v` | Shortest rotation from $u$ to $v$, about $t(u)$ if $v=-u$ | unit vectors |
-| `skew` | `v` | Matrix $A$ satisfying $Aw=v\times w$ | vector |
-| `unskew` | `A` | Inverse of `skew` | skew-symmetric matrix |
+| <a id="rotation_x"></a>[`rotation_x`](#rotation_x), <a id="rotation_y"></a>[`rotation_y`](#rotation_y), <a id="rotation_z"></a>[`rotation_z`](#rotation_z) | `a` | Rotation through $a$ about the indicated positive axis | real |
+| <a id="angular_distance"></a>[`angular_distance`](#angular_distance) | `u`, `v` | Angle between $u$ and $v$ in $[0,\pi]$ | unit vectors |
+| <a id="rotation_distance"></a>[`rotation_distance`](#rotation_distance) | `A`, `B` | Angle of $A^\top B$ in $[0,\pi]$ | rotations |
+| <a id="project_tangent"></a>[`project_tangent`](#project_tangent) | `v`, `n` | $v-(v^\top n)n$ | vector, unit vector |
+| <a id="tangent_frame"></a>[`tangent_frame`](#tangent_frame) | `n` | Matrix with columns $t(n),n\times t(n),n$ | unit vector |
+| <a id="rotation_between"></a>[`rotation_between`](#rotation_between) | `u`, `v` | Shortest rotation from $u$ to $v$, about $t(u)$ if $v=-u$ | unit vectors |
+| <a id="skew"></a>[`skew`](#skew) | `v` | Matrix $A$ satisfying $Aw=v\times w$ | vector |
+| <a id="unskew"></a>[`unskew`](#unskew) | `A` | Inverse of `skew` | skew-symmetric matrix |
 
 #### Euler angles
 
 The suffix $ijk$ denotes $R_i(\alpha)R_j(\beta)R_k(\gamma)$ about fixed axes.
-Thus `g.from_euler_zyx(c, b, a)` acts first about $x$ by $a$, then about
-$y$ by $b$, then about $z$ by $c$.
+Thus `g.from_euler_zyx(c, b, a)` equals $R_z(c)R_y(b)R_x(a)$ and acts first
+about $x$ by $a$, then about $y$ by $b$, then about $z$ by $c$.
 
 Each inverse returns a record with fields `alpha`, `beta`, `gamma`.
-The outer angles use the `atan2` branch in $[-\pi,\pi]$.
+The outer angles use the `atan2` branch in $(-\pi,\pi]$.
 At either endpoint of the stated $\beta$ range, $\gamma=0$ and
 $\alpha$ reproduces $R$.
 
 | Function | Arguments | Description | Domains |
 |--------------------------------------------------------|--------------------|-------------|-----------|
-| `from_euler_xyz`, `from_euler_xzy`, `from_euler_yxz`, `from_euler_yzx`, `from_euler_zxy`, `from_euler_zyx` | `alpha`, `beta`, `gamma` | Tait–Bryan rotation | reals |
-| `as_euler_xyz`, `as_euler_xzy`, `as_euler_yxz`, `as_euler_yzx`, `as_euler_zxy`, `as_euler_zyx` | `R` | Tait–Bryan angles, $\beta\in[-\pi/2,\pi/2]$ | rotation |
-| `from_euler_xyx`, `from_euler_xzx`, `from_euler_yxy`, `from_euler_yzy`, `from_euler_zxz`, `from_euler_zyz` | `alpha`, `beta`, `gamma` | Proper Euler rotation | reals |
-| `as_euler_xyx`, `as_euler_xzx`, `as_euler_yxy`, `as_euler_yzy`, `as_euler_zxz`, `as_euler_zyz` | `R` | Proper Euler angles, $\beta\in[0,\pi]$ | rotation |
+| <a id="from_euler_xyz"></a>[`from_euler_xyz`](#from_euler_xyz), <a id="from_euler_xzy"></a>[`from_euler_xzy`](#from_euler_xzy), <a id="from_euler_yxz"></a>[`from_euler_yxz`](#from_euler_yxz), <a id="from_euler_yzx"></a>[`from_euler_yzx`](#from_euler_yzx), <a id="from_euler_zxy"></a>[`from_euler_zxy`](#from_euler_zxy), <a id="from_euler_zyx"></a>[`from_euler_zyx`](#from_euler_zyx) | `alpha`, `beta`, `gamma` | Tait–Bryan rotation | reals |
+| <a id="as_euler_xyz"></a>[`as_euler_xyz`](#as_euler_xyz), <a id="as_euler_xzy"></a>[`as_euler_xzy`](#as_euler_xzy), <a id="as_euler_yxz"></a>[`as_euler_yxz`](#as_euler_yxz), <a id="as_euler_yzx"></a>[`as_euler_yzx`](#as_euler_yzx), <a id="as_euler_zxy"></a>[`as_euler_zxy`](#as_euler_zxy), <a id="as_euler_zyx"></a>[`as_euler_zyx`](#as_euler_zyx) | `R` | Tait–Bryan angles, $\beta\in[-\pi/2,\pi/2]$ | rotation |
+| <a id="from_euler_xyx"></a>[`from_euler_xyx`](#from_euler_xyx), <a id="from_euler_xzx"></a>[`from_euler_xzx`](#from_euler_xzx), <a id="from_euler_yxy"></a>[`from_euler_yxy`](#from_euler_yxy), <a id="from_euler_yzy"></a>[`from_euler_yzy`](#from_euler_yzy), <a id="from_euler_zxz"></a>[`from_euler_zxz`](#from_euler_zxz), <a id="from_euler_zyz"></a>[`from_euler_zyz`](#from_euler_zyz) | `alpha`, `beta`, `gamma` | Proper Euler rotation | reals |
+| <a id="as_euler_xyx"></a>[`as_euler_xyx`](#as_euler_xyx), <a id="as_euler_xzx"></a>[`as_euler_xzx`](#as_euler_xzx), <a id="as_euler_yxy"></a>[`as_euler_yxy`](#as_euler_yxy), <a id="as_euler_yzy"></a>[`as_euler_yzy`](#as_euler_yzy), <a id="as_euler_zxz"></a>[`as_euler_zxz`](#as_euler_zxz), <a id="as_euler_zyz"></a>[`as_euler_zyz`](#as_euler_zyz) | `R` | Proper Euler angles, $\beta\in[0,\pi]$ | rotation |
 
 #### Quaternions and rotation vectors
 
@@ -1271,18 +1271,18 @@ Ties follow $x,y,z$ order.
 
 | Function | Arguments | Description | Domains |
 |----------------------------------------|----------------------|------------------|--------------------|
-| `normalize_quaternion` | `q` | $q/\lVert q\rVert$ | nonzero quaternion |
-| `quaternion_conjugate` | `q` | $(w,-x,-y,-z)$ | quaternion |
-| `quaternion_multiply` | `q`, `p` | Hamilton product $qp$ | quaternions |
-| `from_quaternion` | `q` | Rotation induced by $q$ | unit quaternion |
-| `as_quaternion` | `R` | Canonical unit quaternion of $R$ | rotation |
-| `slerp` | `q`, `p`, `t` | Spherical linear interpolation from $q$ to $p$, replacing $p$ by $-p$ if $q^\top p<0$ | unit quaternions, $0\le t\le1$ |
-| `from_axis_angle` | `axis`, `angle` | Rotation through the given angle about the given axis | unit vector, real |
-| `as_axis_angle` | `R` | Record `axis`, `angle` with axis $(1,0,0)$ at the identity | rotation |
-| `from_rotation_vector` | `v` | Rotation through $\lVert v\rVert$ about $v/\lVert v\rVert$, identity at zero | vector |
-| `as_rotation_vector` | `R` | Unit axis times $a$ | rotation |
-| `from_rodrigues` | `v` | Rotation induced by $(1,v)/\sqrt{1+\lVert v\rVert^2}$ | vector |
-| `as_rodrigues` | `R` | $(x,y,z)/w$ | rotation excluding half-turns |
+| <a id="normalize_quaternion"></a>[`normalize_quaternion`](#normalize_quaternion) | `q` | $q/\lVert q\rVert$ | nonzero quaternion |
+| <a id="quaternion_conjugate"></a>[`quaternion_conjugate`](#quaternion_conjugate) | `q` | $(w,-x,-y,-z)$ | quaternion |
+| <a id="quaternion_multiply"></a>[`quaternion_multiply`](#quaternion_multiply) | `q`, `p` | Hamilton product $qp$ | quaternions |
+| <a id="from_quaternion"></a>[`from_quaternion`](#from_quaternion) | `q` | Rotation induced by $q$ | unit quaternion |
+| <a id="as_quaternion"></a>[`as_quaternion`](#as_quaternion) | `R` | Canonical unit quaternion of $R$ | rotation |
+| <a id="slerp"></a>[`slerp`](#slerp) | `q`, `p`, `t` | Spherical linear interpolation from $q$ to $p$, replacing $p$ by $-p$ if $q^\top p<0$ | unit quaternions, $0\le t\le1$ |
+| <a id="from_axis_angle"></a>[`from_axis_angle`](#from_axis_angle) | `axis`, `angle` | Rotation through the given angle about the given axis | unit vector, real |
+| <a id="as_axis_angle"></a>[`as_axis_angle`](#as_axis_angle) | `R` | Record `axis`, `angle` with axis $(1,0,0)$ at the identity | rotation |
+| <a id="from_rotation_vector"></a>[`from_rotation_vector`](#from_rotation_vector) | `v` | Rotation through $\lVert v\rVert$ about $v/\lVert v\rVert$, identity at zero | vector |
+| <a id="as_rotation_vector"></a>[`as_rotation_vector`](#as_rotation_vector) | `R` | Unit axis times $a$ | rotation |
+| <a id="from_rodrigues"></a>[`from_rodrigues`](#from_rodrigues) | `v` | Rotation induced by $(1,v)/\sqrt{1+\lVert v\rVert^2}$ | vector |
+| <a id="as_rodrigues"></a>[`as_rodrigues`](#as_rodrigues) | `R` | $(x,y,z)/w$ | rotation excluding half-turns |
 
 #### Forward log-volumes
 
@@ -1295,15 +1295,15 @@ log-volume for $|z|<1$.
 
 | Function | Arguments | Log-volume | Domains |
 |------------------------------------------------------------|-----------------------------|------|-----|
-| `cylindrical_logvolume` | `rho` | $\log\rho$ | $\rho>0$ |
-| `spherical_logvolume` | `r`, `theta` | $2\log r+\log\sin\theta$ | $r>0$, $0<\theta<\pi$ |
-| `direction_logvolume` | `theta` | $\log\sin\theta$ | $0<\theta<\pi$ |
-| `stereographic_logvolume` | `u` | $2\log(2/(1+\lVert u\rVert^2))$ | $u\in\mathbb R^2$ |
-| `proper_euler_logvolume` | `beta` | $\log\sin\beta-C$ | $0<\beta<\pi$ |
-| `tait_bryan_logvolume` | `beta` | $\log\cos\beta-C$ | $-\pi/2<\beta<\pi/2$ |
-| `axis_angle_logvolume` | `angle` | $2\log\sin(a/2)-\log(2\pi^2)$ | $0<a<\pi$ |
-| `rotation_vector_logvolume` | `v` | $2\log(\sin(s)/s)-C$, extended by $-C$ at zero | $s=\lVert v\rVert/2<\pi/2$ |
-| `rodrigues_logvolume` | `v` | $-2\log(\pi(1+\lVert v\rVert^2))$ | vector |
+| <a id="cylindrical_logvolume"></a>[`cylindrical_logvolume`](#cylindrical_logvolume) | `rho` | $\log\rho$ | $\rho>0$ |
+| <a id="spherical_logvolume"></a>[`spherical_logvolume`](#spherical_logvolume) | `r`, `theta` | $2\log r+\log\sin\theta$ | $r>0$, $0<\theta<\pi$ |
+| <a id="direction_logvolume"></a>[`direction_logvolume`](#direction_logvolume) | `theta` | $\log\sin\theta$ | $0<\theta<\pi$ |
+| <a id="stereographic_logvolume"></a>[`stereographic_logvolume`](#stereographic_logvolume) | `u` | $2\log(2/(1+\lVert u\rVert^2))$ | $u\in\mathbb R^2$ |
+| <a id="proper_euler_logvolume"></a>[`proper_euler_logvolume`](#proper_euler_logvolume) | `beta` | $\log\sin\beta-C$ | $0<\beta<\pi$ |
+| <a id="tait_bryan_logvolume"></a>[`tait_bryan_logvolume`](#tait_bryan_logvolume) | `beta` | $\log\cos\beta-C$ | $-\pi/2<\beta<\pi/2$ |
+| <a id="axis_angle_logvolume"></a>[`axis_angle_logvolume`](#axis_angle_logvolume) | `angle` | $2\log\sin(a/2)-\log(2\pi^2)$ | $0<a<\pi$ |
+| <a id="rotation_vector_logvolume"></a>[`rotation_vector_logvolume`](#rotation_vector_logvolume) | `v` | $2\log(\sin(s)/s)-C$, extended by $-C$ at zero | $s=\lVert v\rVert/2<\pi/2$ |
+| <a id="rodrigues_logvolume"></a>[`rodrigues_logvolume`](#rodrigues_logvolume) | `v` | $-2\log(\pi(1+\lVert v\rVert^2))$ | vector |
 
 #### <a id="geometry-sets"></a>Value sets
 
