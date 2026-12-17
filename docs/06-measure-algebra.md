@@ -509,7 +509,7 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
 | [`pushfwd`](#pushfwd) | `f`, `M`, optional `p` | pushforward of `M` through `f`: $(f_* M)(Y) = M(f^{-1}(Y))$ |
 | [`locscale`](#locscale) | `m`, `shift`, `scale` | affine pushforward under $x \mapsto \mathrm{scale}\,x + \mathrm{shift}$ |
 | [`bijection`](#bijection) | `f`, `f_inv`, `logvolume` | annotate `f` with inverse and log-volume for density evaluation |
-| [`inverseof`](#inverseof-op) | `f` | the inverse of `f`, for statically known inverses only |
+| [`inverseof`](#inverseof) | `f` | the inverse of `f`, for statically known inverses only |
 
 - **`pushfwd(f, M)`**<a id="pushfwd"></a> — pushforward of measure $M$ through function $f$:
   
@@ -597,9 +597,22 @@ To evaluate a density at many points (e.g. a grid for numerical integration or p
   )
   ```
 
-- **`inverseof(f)`**<a id="inverseof-op"></a> — the inverse of `f`, defined only where that
-  inverse is statically known. See
-  [`inverseof`](04-design.md#inverseof) for the registry, closure, and domain rules.
+- **`inverseof(f)`**<a id="inverseof"></a> denotes the inverse of `f`. That inverse must be
+  statically known. `f` must belong to the
+  [known-bijection registry](#engine-contract-for-pushfwd-density-evaluation),
+  and `inverseof` of any other `f` is a static error. The registry is closed under
+  composition and under `inverseof`. `inverseof(fchain(f, g))` is
+  `fchain(inverseof(g), inverseof(f))`. Every
+  [`valuemap`](07-functions.md#valuemap) is a member, and so is every `inverseof`
+  result, so that `inverseof(inverseof(f))` $\equiv$ `f`.
+  `inverseof(bijection(f, f_inv, logvolume))` is `bijection(f_inv, f, g)` with
+  $g(y) = -\mathrm{logvolume}(f_{\mathrm{inv}}(y))$, so a constant `logvolume` negates.
+
+  The inverse has the image of `f` as its domain and the domain of `f` as its range. Some
+  registry bijections are bijective only on a restricted domain: `log`/`log10` on
+  `posreals`, `sqrt`/`pow` (except odd integer exponents) on `nonnegreals`, `log1p` on
+  `interval(-1, inf)`, and `logit`/`probit` on `interval(0, 1)`. For these the restricted
+  domain is the domain of `f`. Applying the inverse outside its domain is a runtime error.
 
 #### Engine contract for `pushfwd` density evaluation
 
@@ -617,7 +630,7 @@ $\mathrm{Pois}(k;\,3)$ at $e^k$.
 
 Engines must support density evaluation in the following three cases:
 
-1. **Known-bijection registry.** Every conforming engine must recognize a fixed set of built-in bijections by name — `exp`/`log`, `log10`, `log1p`/`expm1`, `logit`/`invlogit`, `probit`/`invprobit`, `atan`, `sinh`/`asinh`, `tanh`, affine maps composed from `add`/`sub`/`neg`/`mul`/`divide` (with nonzero scaling), `pow` with finite nonzero literal exponent (of which `sqrt` = `pow(_, 1/2)` is a case), and matrix-vector affine maps such as `mu + lower_cholesky(cov) * _` — together with every explicitly `bijection`-annotated user function. For these, density evaluation is analytic using the recorded inverse and forward log-volume. A domain-restricted forward — `log`/`log10` on `posreals`, `sqrt` (and `pow`, except odd integer exponents) on `nonnegreals`, `log1p` on `interval(-1, inf)`, `logit`/`probit` on `interval(0, 1)` — additionally requires the base measure's support to lie within that domain; where it does not, density evaluation is refused rather than yielding a silently sub-probability measure. The registry also contains every [`valuemap`](07-functions.md#valuemap), and it is closed under `fchain` composition and under `inverseof`. The same registry defines the statically known inverses available to [`inverseof`](04-design.md#inverseof), so `pushfwd` density evaluation and `inverseof` share one notion of a known inverse.
+1. **Known-bijection registry.** Every conforming engine must recognize a fixed set of built-in bijections by name — `exp`/`log`, `log10`, `log1p`/`expm1`, `logit`/`invlogit`, `probit`/`invprobit`, `atan`, `sinh`/`asinh`, `tanh`, affine maps composed from `add`/`sub`/`neg`/`mul`/`divide` (with nonzero scaling), `pow` with finite nonzero literal exponent (of which `sqrt` = `pow(_, 1/2)` is a case), and matrix-vector affine maps such as `mu + lower_cholesky(cov) * _` — together with every explicitly `bijection`-annotated user function. For these, density evaluation is analytic using the recorded inverse and forward log-volume. A domain-restricted forward — `log`/`log10` on `posreals`, `sqrt` (and `pow`, except odd integer exponents) on `nonnegreals`, `log1p` on `interval(-1, inf)`, `logit`/`probit` on `interval(0, 1)` — additionally requires the base measure's support to lie within that domain; where it does not, density evaluation is refused rather than yielding a silently sub-probability measure. The registry also contains every [`valuemap`](07-functions.md#valuemap), and it is closed under `fchain` composition and under `inverseof`. The same registry defines the statically known inverses available to [`inverseof`](#inverseof), so `pushfwd` density evaluation and `inverseof` share one notion of a known inverse.
 
    `cis` and zero-exponent powers are outside this registry: `cis` is periodic on
    `reals`, and a zero-exponent power is constant wherever it is defined.

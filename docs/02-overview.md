@@ -185,14 +185,14 @@ highlights, not exhaustive — see the linked sections for complete listings.
 
 | Family | Constructs |
 |---|---|
-| [Special operations](04-design.md#sec:design) | `draw`, `lawof`, `functionof`, `kernelof`, `fn`, `fchain`, `bijection`, `inverseof`, `fixed`, `elementof`, `external`, `valueset`, `vector` |
+| [Special operations](04-design.md#sec:design) | `draw`, `lawof`, `functionof`, `kernelof`, `fn`, `fchain`, `bijection`, `inverseof`, `valuemap`, `fixed`, `elementof`, `external`, `valueset`, `vector` |
 | [Interface adaptation](04-design.md#sec:design) | `relabel` |
 | [Measure combinators](06-measure-algebra.md#sec:measure-algebra) | `weighted`, `logweighted`, `normalize`, `tilt`, `totalmass`, `superpose`, `ksuperpose`, `joint`, `jointchain`, `kchain`, `markovchain`, `kscan`, `iid`, `truncate`, `pushfwd`, `locscale`, `PoissonProcess`, `BinnedPoissonProcess` |
 | [Likelihoods and posteriors](06-measure-algebra.md#likelihoods-and-posteriors) | `likelihoodof`, `joint_likelihood`, `densityof`, `logdensityof`, `bayesupdate` |
 | [Structural disintegration](06-measure-algebra.md#structural-disintegration) | `disintegrate`, `restrict` |
 | [Broadcasting](04-design.md#sec:broadcasting) | `broadcast`, `broadcasted` |
 | [Folds, scans, and aggregation](04-design.md#reductions) | `reduce`, `scan`, `aggregate`, `metricsum` |
-| [Data access and reshaping](07-functions.md#sec:functions) | `get`, `get0`, `scatter`, `scatter0`, `cat`, `record`, `tuple`, `all`, `filter`, `selectbins`, `reverse`, `sort`, `valuemap` |
+| [Data access and reshaping](07-functions.md#sec:functions) | `get`, `get0`, `scatter`, `scatter0`, `cat`, `record`, `tuple`, `all`, `filter`, `selectbins`, `reverse` |
 | [Array and table generation](07-functions.md#sec:functions) | `array`, `table`, `rowstack`, `colstack`, `partition`, `linspace`, `extlinspace`, `fill`, `zeros`, `ones`, `eye`, `onehot`, `load_data` |
 | [Binning](07-functions.md#sec:functions) | `bincounts` |
 | [Shape functions](07-functions.md#sec:functions) | `polynomial`, `bernstein`, `stepwise` |

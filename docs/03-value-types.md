@@ -32,8 +32,7 @@ literal. Strings are atomic. They admit equality but no order, arithmetic, index
 concatenation, or any other generation. There is no implicit Unicode normalization: a
 string is exactly its code-point sequence. Engines are free to choose any internal
 representation for strings, and because models cannot generate or order strings, that
-representation is unobservable. String-labeled models therefore still run on numerical
-and accelerator backends. Strings are the natural carrier for categorical labels (see
+representation is unobservable. Strings are the natural carrier for categorical labels (see
 [finite sets](#sets) and [`ksuperpose`](06-measure-algebra.md#ksuperpose)).
 
 **Scalar value categories and sets.** FlatPPL distinguishes boolean, integer, real, complex, and string scalar values operationally. In particular, conditionals and logical operators require boolean values. However, the predefined value sets satisfy the canonical inclusions `booleans` $\subset$ `integers` $\subset$ `reals`, and there is a canonical embedding of `reals` into `complexes`. Arithmetic may use these canonical embeddings implicitly where specified by the language. A real value `x` is not an element of `integers` automatically when of integral value, but must pass through an `integer(x)` call first.
