@@ -666,6 +666,7 @@ The density of a composed measure is determined by the measure-algebra definitio
   If products compared as whole sets meet on a set null for each reference,
   the density of the sum at the intersection takes the common limit from
   the separate sets when it exists.
+  Otherwise the value there is unspecified.
 
   For example,
   `densityof(superpose(weighted(2.0, Dirac(0.25)), weighted(3.0, Uniform(unitinterval))), 0.25)`
