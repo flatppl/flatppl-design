@@ -663,7 +663,7 @@ The density of a composed measure is determined by the measure-algebra definitio
   $dR_i/dR$. The factor is $R_i(\{c\})/R(\{c\})$ at $c\in D$, one elsewhere on
   $S_i$ and zero outside $S_i$. A zero factor gives a zero term. For product
   references combined factor by factor, the factors multiply.
-  If products compared as whole sets meet on a set null for each reference,
+  If two sets $S_i$ and $S_j$, not combined factor by factor, meet on a set null for each reference,
   the density of the sum at the intersection takes the common limit from
   the separate sets when it exists.
   Otherwise the value there is unspecified.
