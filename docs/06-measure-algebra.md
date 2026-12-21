@@ -32,11 +32,10 @@ In FlatPPL, kernels are represented as functions that map value points to measur
 
 The classical Giry monad ([Giry, 1982](17-references.md#giry1982)) operates on probability measures, which are normalized. FlatPPL extends this to s-finite measures in general, e.g. to represent non-normalized posteriors and intensity measures. [Staton et al. (2016)](17-references.md#staton2016) and [Staton (2017)](17-references.md#staton2017) provide the formal basis for this extension.
 
-**Density convention.** All density formulas in this section are with respect to a
-reference measure implied by the constituent distribution types: Lebesgue for continuous
-variates, counting measure for discrete variates. When a kernel $\kappa(\theta)$ is
-parameterized by $\theta$, the family is assumed dominated by a single
-$\theta$-independent reference measure.
+**Density convention.** Densities use the reference measure of the set or
+distribution. The defaults are Lebesgue measure for continuous variates and
+counting measure for discrete variates. Densities of a kernel $\kappa(\theta)$
+require a common reference measure independent of $\theta$.
 
 **Singular laws.** A law has no density with respect to a reference measure
 unless it is absolutely continuous with respect to that measure. Deterministic
@@ -45,13 +44,10 @@ product counting measure. When no density exists, a density query is a static
 error where detectable, and otherwise refused by the engine. Sampling remains
 well-defined.
 
-**Reference measure for product measures.** When `joint(M1, M2, ...)` (or
-`iid(M, size)`, `jointchain(M, K1, ...)` etc.) combines components with
-individual reference measures $\rho_1, \rho_2, \ldots$ (each either `Lebesgue` or
-`Counting` on the corresponding component support), the reference measure of the
-product is the product $\rho_1 \otimes \rho_2 \otimes \cdots$ on the joint variate
-space, and the joint density w.r.t. this product reference is the product of the
-component densities. Mixed continuous-discrete
+**Reference measure for product measures.** Products such as `joint(M1, M2, ...)`,
+`iid(M, size)` and `jointchain(M, K1, ...)` use the product $R=\bigotimes_j R_j$
+of the full component references $R_j$. The joint density against $R$ is the
+product of the component densities. Mixed continuous-discrete
 joints are handled uniformly under this rule: e.g. `joint(c = Normal(mu = 0, sigma = 1), k = Poisson(rate = 3))` has
 reference measure $\mathrm{Lebesgue}(\mathbb{R}) \otimes \mathrm{Counting}(\mathbb{Z})$
 on $\mathbb{R} \times \mathbb{Z}$, with joint density $\phi(c;\,0,1) \cdot
@@ -609,6 +605,15 @@ the source support, and the forward `logvolume` is zero: point masses are
 preserved. For example, `pushfwd(exp, Poisson(rate = 3))` has mass
 $\mathrm{Pois}(k;\,3)$ at $e^k$.
 
+Each part of a reference, including a product reference, uses the forward
+log-volume of the map relative to its image reference. A point mass has
+log-volume zero. An elementwise bijection keeps coordinate Lebesgue measure
+on the same free coordinates of the image, and its forward log-volume is the
+sum of the scalar log-volumes over them. For `stdsimplex(n)` and `zerosum(n)`
+these are the first $n-1$ entries. The free entries form the lower triangle
+for `Wishart` and `InverseWishart` and the strict lower triangle for `LKJ`
+and `LKJCholesky`.
+
 Engines must support density evaluation in the following three cases:
 
 1. **Known-bijection registry.** Every conforming engine must recognize a fixed set of built-in bijections by name — `exp`/`log`, `log10`, `log1p`/`expm1`, `logit`/`invlogit`, `probit`/`invprobit`, `atan`, `sinh`/`asinh`, `tanh`, affine maps composed from `add`/`sub`/`neg`/`mul`/`divide` (with nonzero scaling), `pow` with finite nonzero literal exponent (of which `sqrt` = `pow(_, 1/2)` is a case), and matrix-vector affine maps such as `mu + lower_cholesky(cov) * _` — together with every explicitly `bijection`-annotated user function. For these, density evaluation is analytic using the recorded inverse and forward log-volume. A domain-restricted forward — `log`/`log10` on `posreals`, `sqrt` (and `pow`, except odd integer exponents) on `nonnegreals`, `log1p` on `interval(-1, inf)`, `logit`/`probit` on `interval(0, 1)` — additionally requires the base measure's support to lie within that domain; where it does not, density evaluation is refused rather than yielding a silently sub-probability measure.
@@ -629,14 +634,42 @@ Density evaluation follows the cases above and the
 The density of a composed measure is determined by the measure-algebra definitions above. For a point $x$ in the variate space, `logdensityof` reduces structurally to the densities of its operands, terminating at the per-kernel primitive `builtin_logdensityof`:
 
 - `weighted` / `logweighted` (from $\mathrm{d}\nu = \text{weight}\cdot\mathrm{d}M$): $\log\mathrm{densityof}(\mathrm{weighted}(w, M), x) = \log w(x) + \log\mathrm{densityof}(M, x)$, and $\log\mathrm{densityof}(\mathrm{logweighted}(\ell,\allowbreak M), x) = \ell(x) + \log\mathrm{densityof}(M, x)$, where $w$ and $\ell$ are a constant or a function of the variate.
-- `superpose` (measure addition): $\log\mathrm{densityof}(\mathrm{superpose}(M_1,\allowbreak \dots, M_k), x) = \mathrm{logsumexp}_k\, \log\mathrm{densityof}(M_k, x)$.
-  This sum requires all constituent densities to be expressed w.r.t. the same
-  reference measure. Density values taken w.r.t. different references cannot
-  be added directly. Atoms `Dirac(value = c)`, for `c` in a finite set $C$, added
-  to measures absolutely continuous w.r.t. `Lebesgue` share the reference
-  $\sum_{c \in C} \delta_c + \mathrm{Lebesgue}$. W.r.t. it, the atom at $c$ has
-  density $1$ at $x = c$ and $0$ elsewhere, and a measure with Lebesgue density
-  $m$ has density $m(x)$ for $x \notin C$ and $0$ on $C$.
+- `superpose` (measure addition): $\log\mathrm{densityof}(\mathrm{superpose}(M_1,\dots,M_k),x)=\mathrm{logsumexp}_i\,\log p_i(x)$, where $p_i$ is the density of $M_i$ against the reference $R$ of the sum.
+
+  The reference of a measure with a density is $R=\rho+\sum_{c\in C}\delta_c$,
+  with $C$ countable and $\rho(\{c\})=0$ for $c\in C$. `Dirac(value = c)` has
+  $\rho=0$ and $C=\{c\}$. Every other primitive measure has its declared
+  reference and $C=\varnothing$. `weighted`, `logweighted`, `normalize` and
+  `truncate` keep the reference of their base measure, and `bayesupdate` keeps
+  that of the prior. A bijective `pushfwd` maps each $c$ to its image.
+  A product has $C=\prod_j C_j$. A kernel has the union of $C$ over all
+  its inputs, also when applied.
+
+  A sum of sums counts as one sum. Let summand $i$ have reference
+  $R_i=\rho_i+\sum_{c\in C_i}\delta_c$ with $\rho_i$ on $S_i$.
+  If $\rho_i=0$, take $S_i=\varnothing$.
+  A summand that is the zero measure has $S_i=\varnothing$.
+  For products over the same factors, combine the references factor by
+  factor if each family of corresponding factors admits a common reference.
+  Otherwise compare the products as whole sets.
+
+  The restrictions of $\rho_i$ and $\rho_j$ to $S_i\cap S_j$ must be equal.
+  Otherwise the sum has no common reference and the density is refused. Let
+  $\rho$ be the measure on $\bigcup_i S_i$ whose restriction to each $S_i$ is
+  $\rho_i$, and let $D=\bigcup_i C_i$. The sum has
+  $C=\{c\in D:\rho(\{c\})=0\}$.
+
+  Against $R$, the density of summand $i$ is its own density times the factor
+  $dR_i/dR$. The factor is $R_i(\{c\})/R(\{c\})$ at $c\in D$, one elsewhere on
+  $S_i$ and zero outside $S_i$. A zero factor gives a zero term. For product
+  references combined factor by factor, the factors multiply.
+  If products compared as whole sets meet on a set null for each reference,
+  the density of the sum at the intersection takes the common limit from
+  the separate sets when it exists.
+
+  For example,
+  `densityof(superpose(weighted(2.0, Dirac(0.25)), weighted(3.0, Uniform(unitinterval))), 0.25)`
+  is 2.
 - `ksuperpose` (weighted measure addition over the components): $\log\mathrm{densityof}(\mathrm{ksuperpose}(\kappa,\allowbreak w,\allowbreak \theta), x) = \mathrm{logsumexp}_{i}\allowbreak\left(\log w_i + \log\mathrm{densityof}(\kappa(\theta_i), x)\right)$, so a zero weight contributes $-\infty$ and drops out. All components come from one kernel and so share one reference measure — the mixture's. For a table `T` with one column per input of a kernel `K` that does not accept a lone positional argument, and positive weights `w`, `logdensityof(ksuperpose(K, w, T), x)` is equivalent to `logsumexp(log.(w) .+ logdensityof.(likelihoodof(K, x), T))`.
 - `normalize` (from $M / Z$): $\log\mathrm{densityof}(\mathrm{normalize}(M), x) = \log\mathrm{densityof}(M, x) - \log Z$, with $Z = \mathrm{totalmass}(M)$ finite and nonzero.
 - `tilt`: $\log\mathrm{densityof}(\mathrm{tilt}(M, B), x) = \log\mathrm{densityof}(M, x) + \log\mathrm{densityof}(B, x) - \log Z$, where $Z = \int \mathrm{densityof}(M, x)\,dB(x)$ is finite and positive.
