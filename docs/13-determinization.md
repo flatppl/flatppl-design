@@ -72,7 +72,7 @@ implementation-defined convention; that fallback carries no normative force.
   its operands' densities, terminating at `builtin_logdensityof`;
   [density of composed measures](06-measure-algebra.md#density-of-composed-measures)
   is normative. For example: `weighted` adds the log of the weight and
-  `logweighted` the log-weight; `superpose` is a `logsumexp`; `normalize`
+  `logweighted` the log-weight; `superpose` applies `logsumexp` to log-densities against the common reference; `normalize`
   subtracts `log(totalmass(M))`, which must be finite and nonzero; `truncate`
   gates on the truncation set (`-inf` outside); `joint`/`iid`/`jointchain` sum
   the component/conditional densities; `pushfwd` follows the
