@@ -24,6 +24,7 @@ FlatPPL; the choice is left to implementations and their users.
 A FlatPPL **module** is an unordered set of bindings of names to expressions. Expressions
 are single or nested calls that bind expressions (literal or by name reference)
 to inputs of callables.
+A module may also carry [module metadata](#sec:module-metadata).
 
 FlatPPL is loop-free and has no block structure, so a module is implicitly a directed
 acyclic graph (**DAG**), which may not be fully connected. The nodes in that graph are
@@ -1302,6 +1303,98 @@ include a compatibility declaration.
 
 The compatibility declaration of a loaded module is accessible via dot syntax
 (like any other bound value in the module): `some_module.flatppl_compat`.
+
+### <a id="sec:module-metadata"></a>Module metadata
+
+**Draft.** FlatPPL semantic versioning does not yet cover this proposal.
+
+A module may declare its metadata once, as a top-level
+`module_metadata = (...)` object. The declaration lies outside the computation
+graph and introduces no binding. Expressions cannot refer to
+`module_metadata`, even through a module reference. Tools can read the
+metadata without loading dependencies or evaluating the model.
+
+Objects use record literal syntax with distinct field names. Lists use array
+literal syntax. Only string literals, objects and lists may appear as field
+values or list entries. Calls and name references are invalid. Metadata
+lists can contain objects with different fields, leaving the
+[array type rules](03-value-types.md#arrays) for expressions unchanged.
+Omit empty lists. Authoring tools may accept shorthand such as an author's
+name, but must write the corresponding object.
+
+For example, a model of event counts could carry the following metadata:
+
+```flatppl
+flatppl_compat = "0.1"
+
+module_metadata = (
+    format = (name = "FlatPPL", version = "0.1.0"),
+    uuid = "ded383ef-e1ac-4020-9341-a016dfb7dd44",
+    title = "Event counts",
+    model_version = "1.2",
+    authors = [
+        (name = "A. Example", affiliation = ["Example Institute"]),
+        (name = "Counting Collaboration", type = "organization")
+    ],
+    contributors = [(name = "B. Example", role = "DataCurator")],
+    keywords = [(term = "particle physics")],
+    references = [
+        (id = "https://example.org/counts", relation = "described_by")
+    ],
+    license = (id = "CC-BY-4.0"),
+    provenance = [
+        (name = "ExampleTool", version = "2.0", operation = "convert",
+         timestamp = "2026-03-04T12:00:00Z")
+    ]
+)
+```
+
+**Minimum fields.** Both fields are required whenever the declaration is present.
+
+| Field | Contents |
+|------------------|---------------------------------------------------------|
+| `format` | One object with `name` (`"FlatPPL"`) and `version` (the exact format version). The separate `flatppl_compat` binding gives the range of compatible versions. |
+| `uuid` | The model's primary identifier, a UUID string shared across formats. |
+
+**Recommended fields.** Registry submissions require the metadata object
+with both minimum fields and an explicit `model_version`. The authors decide
+when to change it. Reformatting a file or converting it to another format
+preserves both `uuid` and `model_version`.
+
+| Field | Contents |
+|------------------|---------------------------------------------------------|
+| `title` | A one-line name for the model. |
+| `description` | A short abstract. |
+| `authors` | A list of people or collaborations credited as authors. Each object requires a `name`. Optional fields are `orcid` (people only), `affiliation` (list of names) and `type` (`"person"` by default, or `"organization"`). |
+| `model_version` | The authors' version string for the model. |
+| `created` | The date or time the authors first created the model. |
+| `keywords` | A list of objects with a `term` and an optional vocabulary `scheme`. A term may name a scientific domain. |
+| `references` | A list of related works. Each object has an `id` and optionally a `relation` and a `description`. |
+| `license` | An object with an SPDX license `id` and optionally a `name` and a `url`. |
+| `provenance` | A list of operations on the file, oldest first. Each object requires the tool's `name`. Optional fields are `version`, `commit`, `timestamp`, `operation` and `description`. |
+
+**Full catalogue.** The following fields are optional.
+
+| Field | Contents |
+|------------------|---------------------------------------------------------|
+| `contributors` | A list of people or groups who helped without taking authorship. Entries use the author fields and may add a `role`, e.g. `"DataCurator"`. |
+| `funding` | A list of objects with a `funder` and an optional `award` identifier. |
+| `identifiers` | A list of other identifiers for this same model, e.g. a DOI. |
+| `publisher` | The name of the organization or repository that published the model. |
+| `modified` | The date or time of the last change to the file. |
+
+**Identifiers and relations.** Entries in `identifiers` and the `id` of each
+reference are strings with a prefix such as `doi:`, `arxiv:` or `urn:uuid:`,
+or a URL. A reference describes how this model relates to the target.
+The relations are `references` (default), `described_by`, `derived_from`,
+`requires`, `new_version_of` and `part_of`. A `requires` entry documents a
+dependency. Only the module's code can load it.
+
+**Dates and provenance.** Use ISO 8601 dates or UTC date-times for `created`
+and `modified`. The `timestamp` records when the tool performed the operation
+as an ISO 8601 UTC date-time. Tools that create or change a file with metadata
+append an entry to `provenance`. They preserve earlier entries, list order and
+unknown fields. Validators ignore unknown fields.
 
 ### <a id="sec:documentation"></a>Code documentation
 

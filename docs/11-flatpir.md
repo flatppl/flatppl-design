@@ -8,7 +8,7 @@ of FlatPPL semantic versioning yet.
 
 FlatPIR is FlatPPL with operators, field access and indexing lowered to function calls. FlatPIR also supports optional inference-metadata annotations (type, phase, and value set).
 FlatPPL maps directly to FlatPIR and FlatPIR maps back directly to FlatPPL.
-Metadata is dropped when converting FlatPIR to FlatPPL.
+Converting FlatPIR to FlatPPL drops inference annotations.
 
 Like FlatPPL, FlatPIR comes with a canonical syntax. The canonical FlatPIR
 syntax uses standard S-expressions (compatible with Lisp/Scheme readers).
@@ -60,6 +60,11 @@ A FlatPIR file contains exactly one `(%module ...)` form with these elements:
   names (see [binding names](04-design.md#sec:binding-names)).
   A `load_module` or `standard_module` alias never appears here (see
   [public bindings](04-design.md#sec:binding-names)).
+- `(%module_metadata <record>)` — the optional
+  [module metadata](04-design.md#sec:module-metadata) (draft). This form
+  may appear once. It uses `(record (%field <name> <value>) ...)` for objects,
+  `(vector <value> ...)` for lists and string literals for leaves. These forms
+  encode data only. Conversion in either direction preserves the metadata.
 - `(%bind <name> <expression> [(%doc <markup> <line>...)])` — pairs a name
   with an expression and an optional documentation form. The `(%doc ...)`
   sub-form, when present, is always last; see [Documentation](#documentation)
