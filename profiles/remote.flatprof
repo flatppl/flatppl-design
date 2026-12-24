@@ -1,0 +1,37 @@
+; FlatPPL/remote - the profile every service supports for registered modules
+; (§04 sec:remote-queries). A module in this profile passes values to the
+; queries on opaque objects (§04 sec:opaque-queries) and returns their results.
+(&profile
+  ; --- inputs (§04) and their sets (§03); anything is not admitted ---
+  ((?| elementof external) ?_)
+  (?| reals posreals nonnegreals unitinterval integers posintegers nonnegintegers
+      booleans complexes rngstates)
+  ((?| interval cartpow) ?_ ?_)
+  (cartprod ?_+)
+  ((?| sequences stdsimplex ordered zerosum) ?_)
+
+  ; --- composite values and element access (§07, §11) ---
+  inf
+  (neg ?_)
+  (complex ?_ ?_)
+  (vector ?_*)
+  (array ?_ ?_ ?_)
+  ((?| record table) ?_+)
+  (%field ?? ?_)
+  (tuple ?_ ?_+)
+  (get ?_ ?_+)
+
+  ; --- application of opaque functions and kernels ---
+  ; A %ref used as a callee, in %call or broadcast, must resolve to an opaque
+  ; function or kernel.
+  (%call (%ref ?? ??) ?_+)
+
+  ; --- queries on opaque objects (§04 sec:opaque-queries) ---
+  ((?| logdensityof rand) ?_ ?_)
+  (totalmass ?_)
+  (rnginit ?_)
+
+  ; --- IID products, and batches of logdensityof, of opaque functions and of
+  ;     opaque kernels ---
+  (iid ?_ ?_)
+  (broadcast (?| logdensityof (%ref ?? ??)) ?_+))

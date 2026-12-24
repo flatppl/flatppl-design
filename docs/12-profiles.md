@@ -146,6 +146,19 @@ FlatPDL is the deterministic profile for measure elimination, defined in
 the output of [determinization](13-determinization.md#sec:determinization) is meant
 to conform to it.
 
+### <a id="sec:flatppl-remote"></a>FlatPPL/remote
+
+FlatPPL/remote is the profile every [service](04-design.md#sec:remote-queries)
+supports for registered modules, defined in
+[`remote.flatprof`](https://github.com/flatppl/flatppl-design/blob/main/profiles/remote.flatprof).
+It admits value inputs, composite values and element access, the
+[queries on opaque objects](04-design.md#sec:opaque-queries), the application
+of opaque kernels, `rnginit`, `iid`, and `broadcast` of `logdensityof` and of
+opaque functions and kernels. A `%ref` used as a callee, in `%call` or
+`broadcast`, must resolve to an opaque function or kernel. For a module that
+uses opaque objects, the output of determinization is meant to conform to the
+union of the FlatPDL and FlatPPL/remote productions.
+
 ### Target system profiles
 
 Other stochastic systems will typically not support the whole semantics and

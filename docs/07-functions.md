@@ -102,13 +102,15 @@ producing n+2 edge points and n+1 bins (n-1 finite bins plus 2 overflow bins).
 | [`load_data`](#load_data) | `source, valueset` | load a single value (scalar, array, record, or table) from a file/URL | string, valueset |
 
 <a id="load_data"></a>**`load_data(source, valueset)`** — reads a single value of set
-`valueset` from an external source. `valueset` fully determines the result's shape.
+`valueset` from an external source. `valueset` determines the result's shape; for
+[`sequences(S)`](03-value-types.md#sequences) the length comes from the data.
 
   - `source`: a file path or URL. File path resolution follows the same rules as with
     `load_module`, and `http`/`https` URL sources are fetched and
     [cached](04-design.md#sec:url-cache).
   - `valueset`: the set the loaded value belongs to. A scalar set yields a scalar,
-    `cartpow` an array, `cartprod` a record, and a power of a record set a table
+    `cartpow` an array, `cartprod` a record, a power of a record set a table, and
+    `sequences` a vector or table
     (see [sets](03-value-types.md#sets)).
 
   ```flatppl
@@ -836,7 +838,9 @@ generate the same RNG state from the same seed, and the same pseudo-random resul
 for a given RNG state and probability measure. Engines may choose which RNG algorithm(s)
 to use on a given (possibly heterogeneous) hardware platform, and must propagate
 RNG states through `rand` calls accordingly, including RNG state splitting during
-fan-out operations like broadcasting. RNG state is opaque to the user.
+fan-out operations like broadcasting. RNG state is opaque to the user. An RNG state
+is valid only for the engine or [service](04-design.md#sec:remote-queries) that
+produced it.
 
 `rnginit`, `rand`, and `rngstate` are normal functions; value phases propagate as
 usual. If their inputs have fixed phase, their outputs have fixed phase as well.
@@ -878,7 +882,9 @@ used by user code, as binary RNG state representations are engine-dependent.
   `bytes` must be a non-empty vector of integers in $\{0, \ldots, 255\}$. In addition to
   a binary serialization of the RNG state, engines should encode information in
   `bytes` that allows them to reject incompatible RNG states (e.g., from a different
-  engine, RNG algorithm, or RNG state encoding method).
+  engine, RNG algorithm, or RNG state encoding method). `bytes` is untrusted input:
+  an engine must reject any byte vector it cannot fully validate and must not decode
+  it with a general object-serialization mechanism.
 
 ### <a id="sec:measure-eval-prims"></a>Measure kernel evaluation primitives
 
@@ -895,7 +901,7 @@ These functions provide building blocks for sampling measures, calculating
 densities and transporting variate values. They are mainly intended for
 engine use and term-rewriting, but are fully part of FlatPPL.
 
-Each function operates directly on a FlatPPL kernel object and a valid kernel
+Each function operates directly on a built-in kernel object and a valid kernel
 input value, not on the resulting measure `kernel(kernel_input)`:
 
 <a id="builtin_logdensityof"></a>**`builtin_logdensityof(kernel, kernel_input, x)`** — log-density of
