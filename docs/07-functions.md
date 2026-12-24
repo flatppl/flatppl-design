@@ -512,8 +512,8 @@ be passed as arguments to higher-order functions like `broadcast`, `reduce` and 
 
 | Function | Arguments | Corresponds to | Domains |
 |---|---|---|---|
-| `equal` | `a`, `b` | $a = b$ | `integers`, `booleans`, strings |
-| `unequal` | `a`, `b` | $a \neq b$ | `integers`, `booleans`, strings |
+| `equal` | `a`, `b` | $a = b$ | `integers`, `booleans`, `strings` |
+| `unequal` | `a`, `b` | $a \neq b$ | `integers`, `booleans`, `strings` |
 | `lt` | `a`, `b` | $a < b$ | `reals` |
 | `le` | `a`, `b` | $a \leq b$ | `reals` |
 | `gt` | `a`, `b` | $a > b$ | `reals` |
@@ -756,6 +756,27 @@ or rebinning is applied, bins are either fully included or excluded.
   ```flatppl
   restricted_counts = selectbins(edges, interval(2.0, 8.0), observed_counts)
   ```
+
+### Finite value maps
+
+| Function | Arguments | Description | Domains |
+|---|---|---|---|
+| [`valuemap`](#valuemap) | `from, to` | finite bijection mapping `from[i]` to `to[i]` | two equal-length vectors without duplicates |
+
+<a id="valuemap"></a>**`valuemap(from, to)`** builds the function that maps each element
+of `setof(from)` to the aligned element of `setof(to)`: `from[i]` $\mapsto$ `to[i]`. Both
+vectors must have equal length and no duplicates, so the map is a bijection and
+`inverseof(valuemap(from, to))` is `valuemap(to, from)`. Unequal lengths, duplicates in
+`from` or `to`, and application to a value outside `setof(from)` are static errors where
+they are statically decidable. They are runtime errors otherwise. The typical use is
+conversion between labels and codes at a model's I/O boundary, for example particle
+names to PDG identifiers.
+
+```flatppl
+pdg = valuemap(["e-", "mu-", "gamma"], [11, 13, 22])
+code = pdg("mu-")               # 13
+name = inverseof(pdg)(22)       # "gamma"
+```
 
 ### Binning
 

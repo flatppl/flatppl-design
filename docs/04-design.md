@@ -140,7 +140,7 @@ of which may or may not be significant. The total number of inputs is never zero
   boundary inputs with significant order, given either all as keyword arguments
   or all as bare binding names or placeholders (see
   [reification boundaries](#sec:functionof)).
-- `lawof`, `fixed`: One distinguished input.
+- `lawof`, `fixed`, `inverseof`: One distinguished input.
 - `broadcast`: One distinguished input for the function to be broadcast, plus
   named or unnamed inputs that match the inputs of that function.
 - `broadcasted`: One distinguished input.
@@ -153,6 +153,7 @@ of which may or may not be significant. The total number of inputs is never zero
 - `load_module`: One distinguished input plus optional variadic named inputs with
   no significant order.
 - `standard_module`: Two distinguished inputs.
+- `valuemap`: Two distinguished inputs.
 - `weighted`, `logweighted`: Two distinguished inputs.
 - `aggregate`, `metricsum`: Three distinguished inputs.
 - `markovchain`, `kscan`: Three distinguished inputs.
@@ -673,6 +674,9 @@ semantically identical to `f`, but engines can use the inverse and volume elemen
 computing densities of pushforward measures. `logvolume` may be a function or a scalar
 (`0` for volume-preserving maps). See [pushfwd](06-measure-algebra.md#transformation-and-projection)
 for examples.
+
+**`inverseof(f)`** denotes the statically known inverse of `f`. See
+[`inverseof`](06-measure-algebra.md#inverseof) for the registry, closure, and domain rules.
 
 ### Placeholders and holes
 
