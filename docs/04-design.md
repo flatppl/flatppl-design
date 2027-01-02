@@ -1250,7 +1250,7 @@ modules load a common third module.
 
 **Path resolution.** Relative file paths in `load_module(...)` are resolved relative to the directory
 of the FlatPPL file containing that `load_module(...)` call, not the host process's working
-directory. For embedded FlatPPL code, relative paths are resolved relative to the directory of the source file containing the embedded FlatPPL code block. The forward slash `/` is the mandatory path separator
+directory. For embedded FlatPPL code, relative paths are resolved relative to the directory of the source file containing the embedded FlatPPL code block. In a FlatPPL file loaded from a URL, relative paths are resolved against the file's request URL. The forward slash `/` is the mandatory path separator
 on all platforms. Parent-directory traversal via `..` is allowed.
 Outside a bundle, absolute file paths are permitted but discouraged, as they prevent relocatable model repositories.
 
@@ -1263,11 +1263,12 @@ binding each to a name is equivalent to loading once and aliasing the module ref
 its module and data dependencies. If `source` is a directory, `load_module`
 loads its root `main.flatppl` (which will typically itself use `load_module` and
 `load_data` to load dependencies located under that directory). If `source`
-is a ZIP file (extension `.zip`; `.flatppl.zip` recommended where practical), it
-loads `main.flatppl` from the archive root. If there is no root
-`main.flatppl` in the archive, but the archive's sole top-level entry is a
-directory containing a `main.flatppl`, it is loaded from there. A missing
-`main.flatppl` is an error.
+is a ZIP file, recognized by the signature bytes `50 4B 03 04` (`PK\x03\x04`)
+at the start of its content, it loads `main.flatppl` from the archive root. If
+there is no root `main.flatppl` in the archive, but the archive's sole
+top-level entry is a directory containing a `main.flatppl`, it is loaded from
+there. A missing `main.flatppl` is an error. The recommended extension for a
+ZIP bundle is `.zip`, or `.flatppl.zip` where practical.
 
 Within a bundle (directory or ZIP), file paths in `load_module` and `load_data`
 must be relative and, after resolving symbolic links, remain within the canonical
